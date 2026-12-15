@@ -203,17 +203,60 @@
 </div>
 
 <script>
+// ===================== PROGRESSIVE GROWTH CONFIG =====================
+// Cumulative e-receipts required for each growth stage:
+// Stage 1 -> Stage 2: +20 receipts (20 total)
+// Stage 2 -> Stage 3: +30 receipts (50 total)
+// Stage 3 -> Stage 4: +40 receipts (90 total)
+// Stage 4 -> Stage 5 (Full Bloom): +50 receipts (140 total)
+const STAGE_THRESHOLDS = [0, 20, 50, 90, 140];
+const MAX_TREE_RECEIPTS = 140;
+
+function getTreeStageFromReceipts(count) {
+  if (count >= 140) return 5;
+  if (count >= 90) return 4;
+  if (count >= 50) return 3;
+  if (count >= 20) return 2;
+  return 1;
+}
+
+function getNextStageInfo(count, lang) {
+  const stage = getTreeStageFromReceipts(count);
+  if (stage >= 5) {
+    return {
+      isMax: true,
+      pct: 100,
+      text: lang === 'pl'
+        ? `${count}/140 paragonów • Pełny rozkwit!`
+        : `${count}/140 receipts • Full bloom!`
+    };
+  }
+  const prevReq = STAGE_THRESHOLDS[stage - 1];
+  const nextReq = STAGE_THRESHOLDS[stage];
+  const stageSpan = nextReq - prevReq;
+  const stageProgress = count - prevReq;
+  const remaining = nextReq - count;
+  const pct = Math.min(100, Math.round((stageProgress / stageSpan) * 100));
+  return {
+    isMax: false,
+    pct,
+    text: lang === 'pl'
+      ? `Etap ${stage}→${stage + 1}: ${stageProgress}/${stageSpan} (jeszcze ${remaining} • łącznie ${count}/${MAX_TREE_RECEIPTS})`
+      : `Stage ${stage}→${stage + 1}: ${stageProgress}/${stageSpan} (${remaining} more • total ${count}/${MAX_TREE_RECEIPTS})`
+  };
+}
+
 // ===================== STATE & DATA =====================
 const SPECIES_DATA = {
   oak: {
     id: 'oak',
     name: { pl: 'Pradawny Eko-Dąb', en: 'Ancient Eco-Oak' },
-    tag: { pl: 'Rodzimy • Leśny', en: 'Native • Forest' },
+    tag: { pl: 'Rodzimy • Startowy', en: 'Native • Starter' },
     origin: { pl: 'Puszcza Białowieska', en: 'Białowieża Forest' },
     bgGrad: ['#DDF3EA', '#E5F4FD', '#F4F9F6'],
     canopyColors: ['#5BB88A', '#3D9970', '#84D2A8'],
     accentColor: '#F59E0B',
-    unlocked: true
+    isStarter: true
   },
   sakura: {
     id: 'sakura',
@@ -223,7 +266,7 @@ const SPECIES_DATA = {
     bgGrad: ['#FCE7F3', '#EDE9FE', '#FFF7FB'],
     canopyColors: ['#F9A8D4', '#F472B6', '#FBCFE8'],
     accentColor: '#DB2777',
-    unlocked: true
+    isStarter: false
   },
   monstera: {
     id: 'monstera',
@@ -233,7 +276,7 @@ const SPECIES_DATA = {
     bgGrad: ['#D1FAE5', '#ECFCCB', '#F3FAF6'],
     canopyColors: ['#10B981', '#059669', '#6EE7B7'],
     accentColor: '#D97706',
-    unlocked: true
+    isStarter: false
   },
   ginkgo: {
     id: 'ginkgo',
@@ -243,7 +286,7 @@ const SPECIES_DATA = {
     bgGrad: ['#FEF3C7', '#E0F2FE', '#FFFDF5'],
     canopyColors: ['#FBBF24', '#F59E0B', '#FDE68A'],
     accentColor: '#B45309',
-    unlocked: true
+    isStarter: false
   },
   jacaranda: {
     id: 'jacaranda',
@@ -253,7 +296,7 @@ const SPECIES_DATA = {
     bgGrad: ['#EDE9FE', '#E0E7FF', '#F8F6FF'],
     canopyColors: ['#A78BFA', '#8B5CF6', '#C4B5FD'],
     accentColor: '#6D28D9',
-    unlocked: true
+    isStarter: false
   }
 };
 
@@ -340,14 +383,16 @@ const INITIAL_STATE = {
   lang: 'pl',
   activeTab: 'home',
   species: 'oak',
-  treeStage: 3, // 1..5
-  grownGarden: ['sakura'],
+  treeReceiptsCount: 18,
+  firstTreeMatured: false,
+  grownGarden: [],
   points: 1240,
   level: 14,
   streak: 12,
   shieldActive: true,
   paperMeters: 18.4,
   waterLiters: 24.5,
+  treesSavedReal: 0.42,
   receiptSection: 'all',
   expenseMode: 'category',
   expensePeriod: 'thisMonth',
@@ -358,7 +403,7 @@ const INITIAL_STATE = {
   scanCycleIndex: 0,
   receipts: [
     {
-      id: 'R-101',
+      id: 'R-106',
       store: 'Biedronka',
       category: 'groceries',
       date: '2026-12-14',
@@ -371,7 +416,7 @@ const INITIAL_STATE = {
       ]
     },
     {
-      id: 'R-102',
+      id: 'R-105',
       store: 'Zara',
       category: 'fashion',
       date: '2026-12-11',
@@ -383,7 +428,7 @@ const INITIAL_STATE = {
       ]
     },
     {
-      id: 'R-103',
+      id: 'R-104',
       store: 'Green Caffè Nero',
       category: 'cafe',
       date: '2026-12-09',
@@ -395,7 +440,7 @@ const INITIAL_STATE = {
       ]
     },
     {
-      id: 'R-104',
+      id: 'R-103',
       store: 'Rossmann',
       category: 'beauty',
       date: '2026-12-05',
@@ -404,6 +449,28 @@ const INITIAL_STATE = {
       items: [
         { pl: 'Serum z witaminą C', en: 'Vitamin C Serum', price: 42.20 },
         { pl: 'Balsam do ust eko', en: 'Eco Lip Balm', price: 22.00 }
+      ]
+    },
+    {
+      id: 'R-102',
+      store: 'Lidl',
+      category: 'groceries',
+      date: '2026-12-02',
+      amount: 74.10,
+      warranty: false,
+      items: [
+        { pl: 'Pieczywo pełnoziarniste i warzywa', en: 'Wholegrain Bakery & Veggies', price: 74.10 }
+      ]
+    },
+    {
+      id: 'R-101',
+      store: 'Costa Coffee',
+      category: 'cafe',
+      date: '2026-11-29',
+      amount: 22.50,
+      warranty: false,
+      items: [
+        { pl: 'Cappuccino Bio', en: 'Organic Cappuccino', price: 22.50 }
       ]
     }
   ],
@@ -416,7 +483,7 @@ const INITIAL_STATE = {
   missions: [
     { id: 'm1', title: { pl: 'Kawosz Bez Papieru', en: 'Paperless Coffee Lover' }, desc: { pl: 'Zeskanuj 5 e-paragonów w kawiarniach', en: 'Scan 5 e-receipts at cafés' }, progress: 4, total: 5, reward: 200, claimed: false },
     { id: 'm2', title: { pl: 'Strażnik Gwarancji', en: 'Warranty Guardian' }, desc: { pl: 'Zapisz paragon z 2-letnią gwarancją', en: 'Save a receipt with 2-year warranty' }, progress: 1, total: 1, reward: 150, claimed: false },
-    { id: 'm3', title: { pl: 'Kolekcjoner Gatunków', en: 'Species Collector' }, desc: { pl: 'Wyhoduj drzewo do 5. etapu rozkwitu', en: 'Grow a tree to Stage 5 full bloom' }, progress: 1, total: 1, reward: 300, claimed: false }
+    { id: 'm3', title: { pl: 'Młode Drzewko (Etap 2)', en: 'Young Sapling (Stage 2)' }, desc: { pl: 'Zbierz 20 e-paragonów, aby osiągnąć 2. etap wzrostu', en: 'Collect 20 e-receipts to reach Growth Stage 2' }, progress: 18, total: 20, reward: 300, claimed: false }
   ],
   rewards: [
     { id: 'rw1', brand: 'Costa Coffee', title: { pl: 'Darmowa kawa dowolna', en: 'Free Any-Size Coffee' }, cost: 450, redeemed: false },
@@ -440,11 +507,12 @@ const T = {
     navWallet: 'Portfel',
     treeCardTitle: 'Twoje Eko-Drzewo',
     btnSpecies: 'Gatunki',
-    btnGrowth: 'Wzrost',
-    savedPaper: 'Uratowany papier',
-    savedWater: 'Oszczędzona woda',
-    fullBloomBanner: 'Osiągnięto pełny rozkwit! Możesz posadzić kolejny gatunek.',
-    plantNextBtn: 'Posadź nową',
+    btnSpeciesLocked: 'Gatunki 🔒',
+    savedPaper: 'Papier',
+    savedWater: 'Woda',
+    savedTrees: 'Uratowane drzewa',
+    fullBloomBanner: 'Pełny rozkwit (140/140)! Odblokowano nowe gatunki do posadzenia.',
+    plantNextBtn: 'Wybierz gatunek',
     streakDays: 'dni bez papieru',
     multiplier: 'Mnożnik 1.5x',
     shield: 'Tarcza: aktywna',
@@ -477,38 +545,40 @@ const T = {
     redeemBtn: 'Wymień',
     redeemedBtn: 'Aktywny kod',
     scanModalTitle: 'Uniwersalny kod do kasy',
-    scanModalSub: 'Działa przy każdej kasie. Po zeskanowaniu e-paragon oraz punkty z kart lojalnościowych zapisują się automatycznie.',
+    scanModalSub: 'Działa przy każdej kasie. Po zeskanowaniu e-paragon zapisuje się automatycznie i rozwija Twoje drzewo.',
     universalBadge: 'Aktywny we wszystkich sieciach handlowych',
     simulateBtn: 'Symuluj skan w kasie',
     bonusTitle: 'Eko-Bonus po skanie!',
     scratchPrompt: 'Dotknij, aby odkryć bonus za e-paragon',
-    bonusRevealed: 'Zdobyto +75 EkoPunktów oraz kroplę wzrostu dla drzewa!',
+    bonusRevealed: 'Zdobyto +75 EkoPunktów oraz postęp wzrostu drzewa!',
     collectClose: 'Zapisz i wróć',
     speciesModalTitle: 'Szklarnia i Gatunki Drzew',
-    speciesModalSub: 'Wybierz rodzimy lub egzotyczny gatunek do hodowli. Gdy drzewo osiągnie 5. etap, trafia do Twojego Gaju.',
+    speciesModalSub: 'Nowe, egzotyczne gatunki odblokowują się dopiero po wyhodowaniu pierwszego drzewa do Etapu 5 (140 e-paragonów: 20 + 30 + 40 + 50).',
+    lockedNotice: 'Wyhoduj swoje pierwsze drzewo do Etapu 5 (Etap 2 od 20, Etap 3 od 50, Etap 4 od 90, Etap 5 od 140 e-paragonów), aby odblokować egzotyczne gatunki!',
     grownGardenTitle: 'Twój Gaj Wyhodowanych Roślin',
     activeBadge: 'Aktywna',
-    selectSpeciesBtn: 'Hoduj ten gatunek',
+    lockedBadge: 'Zablokowane',
+    selectSpeciesBtn: 'Posadź gatunek',
     tutorialSteps: [
       {
-        title: 'Witaj w EkoParagon!',
-        desc: 'Koniec z toksycznymi paragonami z bisfenolem i wypchanym portfelem. Pokaż jeden uniwersalny kod przy każdej kasie, a reszta dzieje się sama.',
-        badge: 'Krok 1 z 4 • Start'
+        title: 'Jeden kod QR do wielu sklepów',
+        desc: 'Pokaż jeden uniwersalny kod QR z aplikacji przy kasie w każdym sklepie (docelowo we wszystkich sieciach), aby błyskawicznie zapisać e-paragon bez papieru.',
+        badge: 'Krok 1 z 4 • Uniwersalny kod'
       },
       {
-        title: 'Jeden kod na środku menu',
-        desc: 'Kliknij złoty przycisk „Skanuj” na dole ekranu i przetestuj skanowanie przy kasie — system automatycznie rozpozna sklep i naliczy punkty.',
-        badge: 'Krok 2 z 4 • Skaner'
+        title: 'Paragony z podziałem na sklepy i produkty',
+        desc: 'Wszystkie Twoje paragony zapisują się automatycznie w jednym miejscu — z wygodnym podziałem na sklepy, kategorie zakupionych produktów oraz 2-letnie gwarancje.',
+        badge: 'Krok 2 z 4 • Archiwum'
       },
       {
-        title: 'Hoduj drzewa i gatunki egzotyczne',
-        desc: 'Każdy e-paragon rozwija Twoje drzewo przez 5 etapów. Po pełnym rozkwicie możesz posadzić Sakurę, Monsterę, Miłorząb lub Jakarandę!',
-        badge: 'Krok 3 z 4 • Grywalizacja'
+        title: 'Monitoruj wydatki i odbieraj nagrody',
+        desc: 'Śledź i porównuj swoje wydatki w różnych okresach, a za każdy zebrany e-paragon gromadź punkty i wymieniaj je na nagrody u partnerów.',
+        badge: 'Krok 3 z 4 • Wydatki i Nagrody'
       },
       {
-        title: 'Gwarancje, Wydatki i Karty',
-        desc: 'Porównuj wydatki 1:1, pilnuj 2-letnich gwarancji i trzymaj wszystkie karty lojalnościowe w jednym miejscu.',
-        badge: 'Krok 4 z 4 • Finanse'
+        title: 'Twoje drzewko — wizualizacja eko-wpływu',
+        desc: 'Jako miły dodatek, wirtualne drzewko wizualizuje Twój realny wpływ na środowisko i rośnie proporcjonalnie do liczby zebranych paragonów (20 → 50 → 90 → 140).',
+        badge: 'Krok 4 z 4 • Eko-Dodatek'
       }
     ],
     tutSkip: 'Pomiń',
@@ -516,7 +586,8 @@ const T = {
     tutNext: 'Dalej',
     tutStart: 'Rozpocznij test',
     toastReset: 'Zresetowano stan prototypu do wartości początkowych',
-    toastPlanted: 'Posadzono nowy gatunek! Rozpoczynasz od Etapu 1.'
+    toastPlanted: 'Posadzono nowy gatunek! Zbieraj e-paragony od Etapu 1.',
+    toastUnlocked: 'Gratulacje! Pierwsze drzewo osiągnęło pełny rozkwit — odblokowano nowe gatunki!'
   },
   en: {
     brand: 'EcoReceipt',
@@ -529,11 +600,12 @@ const T = {
     navWallet: 'Wallet',
     treeCardTitle: 'Your Eco-Tree',
     btnSpecies: 'Species',
-    btnGrowth: 'Growth',
-    savedPaper: 'Paper saved',
-    savedWater: 'Water saved',
-    fullBloomBanner: 'Full bloom reached! You can plant a new species.',
-    plantNextBtn: 'Plant next',
+    btnSpeciesLocked: 'Species 🔒',
+    savedPaper: 'Paper',
+    savedWater: 'Water',
+    savedTrees: 'Trees saved',
+    fullBloomBanner: 'Full bloom (140/140)! New exotic species are now unlocked.',
+    plantNextBtn: 'Choose species',
     streakDays: 'paperless days',
     multiplier: '1.5x Multiplier',
     shield: 'Shield: active',
@@ -566,38 +638,40 @@ const T = {
     redeemBtn: 'Redeem',
     redeemedBtn: 'Code active',
     scanModalTitle: 'Universal checkout code',
-    scanModalSub: 'Works at any checkout. Once scanned, your e-receipt and loyalty points are saved automatically.',
+    scanModalSub: 'Works at any checkout. Once scanned, your e-receipt saves automatically and nurtures your tree.',
     universalBadge: 'Accepted across all partner stores',
     simulateBtn: 'Simulate checkout scan',
     bonusTitle: 'Post-Scan Eco-Bonus!',
     scratchPrompt: 'Tap to reveal your e-receipt reward',
-    bonusRevealed: 'You earned +75 EcoPoints & a growth drop for your tree!',
+    bonusRevealed: 'You earned +75 EcoPoints & tree growth progress!',
     collectClose: 'Save & return',
     speciesModalTitle: 'Greenhouse & Tree Species',
-    speciesModalSub: 'Choose a native or exotic plant to grow. Once a tree reaches Stage 5, it joins your Grove.',
+    speciesModalSub: 'Exotic species unlock only after growing your first tree to Stage 5 (140 e-receipts: 20 + 30 + 40 + 50).',
+    lockedNotice: 'Grow your first tree to Stage 5 (Stage 2 at 20, Stage 3 at 50, Stage 4 at 90, Stage 5 at 140 e-receipts) to unlock exotic species!',
     grownGardenTitle: 'Your Grown Plants Grove',
     activeBadge: 'Active',
-    selectSpeciesBtn: 'Grow this species',
+    lockedBadge: 'Locked',
+    selectSpeciesBtn: 'Plant species',
     tutorialSteps: [
       {
-        title: 'Welcome to EcoReceipt!',
-        desc: 'Say goodbye to toxic BPA thermal receipts and bulky wallets. Show one universal code at any checkout and let the app organize everything.',
-        badge: 'Step 1 of 4 • Welcome'
+        title: 'One QR Code for Many Stores',
+        desc: 'Scan one universal QR code from the app at checkout in any store (ultimately across all retailers) to save e-receipts from multiple stores in one place.',
+        badge: 'Step 1 of 4 • Universal QR'
       },
       {
-        title: 'One code in the center menu',
-        desc: 'Tap the golden "Scan" button in the center of the bottom bar and simulate a checkout scan — the receipt and loyalty points sync automatically.',
-        badge: 'Step 2 of 4 • Scanner'
+        title: 'Organized by Store & Product Type',
+        desc: 'Your e-receipts are automatically sorted by store and product category, keeping all your purchases and 2-year warranties neatly organized.',
+        badge: 'Step 2 of 4 • Smart Archive'
       },
       {
-        title: 'Grow Native & Exotic Species',
-        desc: 'Every e-receipt grows your tree across 5 stages. At full bloom, plant Kyoto Sakura, Tropical Monstera, Golden Bonsai, or Blue Jacaranda!',
-        badge: 'Step 3 of 4 • Gamification'
+        title: 'Track Spending & Partner Rewards',
+        desc: 'Monitor and compare your expenses over time, while collecting points for every e-receipt to redeem for partner rewards.',
+        badge: 'Step 3 of 4 • Expenses & Rewards'
       },
       {
-        title: 'Warranties, Analytics & Cards',
-        desc: 'Compare spending 1:1, track 2-year warranties automatically, and store all loyalty cards in one clean wallet.',
-        badge: 'Step 4 of 4 • Smart Wallet'
+        title: 'Eco-Tree: Visualizing Your Impact',
+        desc: 'As a visual bonus, your virtual tree illustrates your positive environmental impact and grows proportionally to your collected receipts (20 → 50 → 90 → 140).',
+        badge: 'Step 4 of 4 • Eco Bonus'
       }
     ],
     tutSkip: 'Skip',
@@ -605,7 +679,8 @@ const T = {
     tutNext: 'Next',
     tutStart: 'Start testing',
     toastReset: 'Prototype reset to initial demo state',
-    toastPlanted: 'New species planted! Starting at Stage 1.'
+    toastPlanted: 'New species planted! Collect e-receipts to grow from Stage 1.',
+    toastUnlocked: 'Congrats! Your first tree matured — exotic species unlocked!'
   }
 };
 
@@ -755,37 +830,44 @@ function renderBottomNav(t) {
 
 function renderHome(t) {
   const sp = SPECIES_DATA[state.species];
-  const stageLabel = STAGE_NAMES[state.lang][state.treeStage - 1];
+  const currentStage = getTreeStageFromReceipts(state.treeReceiptsCount);
+  const stageLabel = STAGE_NAMES[state.lang][currentStage - 1];
+  const progressInfo = getNextStageInfo(state.treeReceiptsCount, state.lang);
 
   return `
     <div class="space-y-3.5">
-      <!-- Growing Eco-Tree Card -->
+      <!-- Growing Eco-Tree Card (Progressive milestones: 20 -> 50 -> 90 -> 140 receipts) -->
       <div class="game-card p-3.5">
         <div class="flex items-center justify-between mb-2">
           <div>
             <div class="text-[11px] font-bold uppercase tracking-wider text-[#3E7A65]">${t.treeCardTitle}</div>
             <h2 class="font-display font-bold text-[17px] text-[#143329] leading-tight">${sp.name[state.lang]}</h2>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="openSpeciesModal()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B3FA6] font-display font-bold text-xs flex items-center gap-1">
-              <i data-lucide="flower-2" class="w-3.5 h-3.5"></i>
-              <span>${t.btnSpecies}</span>
-            </button>
-            <button onclick="cycleTreeGrowth()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#DDF3EA] border border-[#B8E2D0] text-[#1E6B52] font-display font-bold text-xs flex items-center gap-1">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>${t.btnGrowth}</span>
-            </button>
-          </div>
+          <button onclick="openSpeciesModal()" class="pill-btn px-3 py-1.5 rounded-xl ${state.firstTreeMatured ? 'bg-[#EDE9FE] border-[#DDD6FE] text-[#5B3FA6]' : 'bg-[#F1F7F4] border-[#DCEAE4] text-[#56756A]'} border font-display font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="${state.firstTreeMatured ? 'flower-2' : 'lock'}" class="w-3.5 h-3.5"></i>
+            <span>${state.firstTreeMatured ? t.btnSpecies : t.btnSpeciesLocked}</span>
+          </button>
         </div>
 
-        ${renderTreeSVG(state.species, state.treeStage)}
+        ${renderTreeSVG(state.species, currentStage)}
 
         <div class="mt-2.5 flex items-center justify-between text-xs">
           <span class="font-display font-bold text-[#1E6B52] bg-[#DDF3EA] px-2.5 py-1 rounded-lg">${stageLabel}</span>
           <span class="text-[#56756A] font-medium">${sp.tag[state.lang]}</span>
         </div>
 
-        ${state.treeStage === 5 ? `
+        <!-- Stage-by-stage Progress Bar -->
+        <div class="mt-2.5">
+          <div class="flex justify-between text-[11px] font-semibold text-[#4A6B60] mb-1">
+            <span>${progressInfo.text}</span>
+            <span>${progressInfo.pct}%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#E8F3EE] overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-[#3D9970] to-[#10B981] transition-all duration-300" style="width:${progressInfo.pct}%"></div>
+          </div>
+        </div>
+
+        ${currentStage === 5 ? `
           <div class="mt-2.5 p-2.5 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-[#92400E] leading-snug">${t.fullBloomBanner}</span>
             <button onclick="openSpeciesModal()" class="pill-btn shrink-0 px-3 py-1.5 rounded-xl bg-[#F59E0B] text-white font-display font-bold text-xs shadow-sm">
@@ -794,24 +876,28 @@ function renderHome(t) {
           </div>
         ` : ''}
 
-        <div class="grid grid-cols-2 gap-2.5 mt-3 pt-2.5 border-t border-[#E6F1EC]">
-          <div class="bg-[#F4FAF7] rounded-xl p-2 flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-[#DDF3EA] text-[#1E6B52] flex items-center justify-center">
+        <!-- 3 Real-World Eco Impact Metrics including Trees Saved -->
+        <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[#E6F1EC]">
+          <div class="bg-[#F4FAF7] rounded-xl p-2 text-center">
+            <div class="w-7 h-7 mx-auto rounded-lg bg-[#DDF3EA] text-[#1E6B52] flex items-center justify-center mb-1">
+              <i data-lucide="trees" class="w-4 h-4"></i>
+            </div>
+            <div class="font-display font-extrabold text-sm text-[#143329]">${state.treesSavedReal.toFixed(2)}</div>
+            <div class="text-[10px] font-medium text-[#56756A] leading-tight">${t.savedTrees}</div>
+          </div>
+          <div class="bg-[#F4FAF7] rounded-xl p-2 text-center">
+            <div class="w-7 h-7 mx-auto rounded-lg bg-[#DDF3EA] text-[#1E6B52] flex items-center justify-center mb-1">
               <i data-lucide="scroll-text" class="w-4 h-4"></i>
             </div>
-            <div>
-              <div class="font-display font-bold text-sm text-[#143329]">${state.paperMeters.toFixed(1)} m</div>
-              <div class="text-[11px] text-[#56756A]">${t.savedPaper}</div>
-            </div>
+            <div class="font-display font-bold text-sm text-[#143329]">${state.paperMeters.toFixed(1)} m</div>
+            <div class="text-[10px] font-medium text-[#56756A] leading-tight">${t.savedPaper}</div>
           </div>
-          <div class="bg-[#F2F9FE] rounded-xl p-2 flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center">
+          <div class="bg-[#F2F9FE] rounded-xl p-2 text-center">
+            <div class="w-7 h-7 mx-auto rounded-lg bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center mb-1">
               <i data-lucide="droplets" class="w-4 h-4"></i>
             </div>
-            <div>
-              <div class="font-display font-bold text-sm text-[#143329]">${state.waterLiters.toFixed(1)} l</div>
-              <div class="text-[11px] text-[#56756A]">${t.savedWater}</div>
-            </div>
+            <div class="font-display font-bold text-sm text-[#143329]">${state.waterLiters.toFixed(1)} l</div>
+            <div class="text-[10px] font-medium text-[#56756A] leading-tight">${t.savedWater}</div>
           </div>
         </div>
       </div>
@@ -1171,17 +1257,28 @@ function simulateCheckoutScan() {
   state.streak += 1;
   state.paperMeters += preset.paperSaved;
   state.waterLiters += preset.waterSaved;
-  if (state.treeStage < 5) state.treeStage += 1;
+  state.treesSavedReal += 0.07;
+  state.treeReceiptsCount += 1;
+
+  const newStage = getTreeStageFromReceipts(state.treeReceiptsCount);
+  let justUnlocked = false;
+  if (newStage === 5 && !state.firstTreeMatured) {
+    state.firstTreeMatured = true;
+    justUnlocked = true;
+  }
 
   if (preset.category === 'cafe' && state.missions[0].progress < 5) {
     state.missions[0].progress += 1;
   }
+  if (state.missions[2].progress < 20) {
+    state.missions[2].progress = Math.min(20, state.treeReceiptsCount);
+  }
 
   render();
-  openBonusScratchModal(preset);
+  openBonusScratchModal(preset, justUnlocked);
 }
 
-function openBonusScratchModal(preset) {
+function openBonusScratchModal(preset, justUnlocked) {
   const t = T[state.lang];
   const root = document.getElementById('modal-root');
   root.innerHTML = `
@@ -1193,6 +1290,12 @@ function openBonusScratchModal(preset) {
         </div>
 
         <h3 class="font-display font-bold text-xl text-[#143329]">${t.bonusTitle}</h3>
+
+        ${justUnlocked ? `
+          <div class="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-xs font-bold text-[#5B3FA6]">
+            🎉 ${t.toastUnlocked}
+          </div>
+        ` : ''}
 
         <div id="scratch-box" onclick="revealBonus()" class="frosted-scratch rounded-2xl p-6 transition-all">
           <i data-lucide="gift" class="w-9 h-9 mx-auto text-[#92400E] mb-2"></i>
@@ -1236,6 +1339,13 @@ function openSpeciesModal() {
         </div>
         <p class="text-xs text-[#4A6B60]">${t.speciesModalSub}</p>
 
+        ${!state.firstTreeMatured ? `
+          <div class="p-3 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center gap-2.5 text-xs font-semibold text-[#92400E]">
+            <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+            <span>${t.lockedNotice}</span>
+          </div>
+        ` : ''}
+
         ${state.grownGarden.length > 0 ? `
           <div class="p-3 rounded-2xl bg-[#F4FAF7] border border-[#DCEAE4]">
             <div class="text-xs font-bold text-[#1E6B52] mb-1.5">${t.grownGardenTitle} (${state.grownGarden.length})</div>
@@ -1252,18 +1362,24 @@ function openSpeciesModal() {
         <div class="space-y-2.5">
           ${Object.values(SPECIES_DATA).map(sp => {
             const isCurrent = state.species === sp.id;
+            const isUnlocked = sp.isStarter || state.firstTreeMatured;
             return `
-              <div class="p-3 rounded-2xl border ${isCurrent ? 'bg-[#F3FAF7] border-[#1E6B52]' : 'bg-white border-[#DCEAE4]'} flex items-center justify-between gap-2.5">
+              <div class="p-3 rounded-2xl border ${isCurrent ? 'bg-[#F3FAF7] border-[#1E6B52]' : isUnlocked ? 'bg-white border-[#DCEAE4]' : 'bg-[#F8FAFC] border-[#E2E8F0] opacity-75'} flex items-center justify-between gap-2.5">
                 <div>
-                  <div class="font-display font-bold text-sm text-[#143329]">${sp.name[state.lang]}</div>
-                  <div class="text-[11px] font-semibold text-[#5B3FA6]">${sp.tag[state.lang]} • ${sp.origin[state.lang]}</div>
+                  <div class="font-display font-bold text-sm text-[#143329] flex items-center gap-1.5">
+                    <span>${sp.name[state.lang]}</span>
+                    ${!isUnlocked ? `<i data-lucide="lock" class="w-3.5 h-3.5 text-[#64748B]"></i>` : ''}
+                  </div>
+                  <div class="text-[11px] font-semibold ${isUnlocked ? 'text-[#5B3FA6]' : 'text-[#64748B]'}">${sp.tag[state.lang]} • ${sp.origin[state.lang]}</div>
                 </div>
                 ${isCurrent ? `
                   <span class="px-3 py-1.5 rounded-xl bg-[#DDF3EA] text-[#1E6B52] font-display font-bold text-xs">${t.activeBadge}</span>
-                ` : `
+                ` : isUnlocked ? `
                   <button onclick="plantSpecies('${sp.id}')" class="pill-btn px-3 py-1.5 rounded-xl bg-[#1E6B52] text-white font-display font-bold text-xs">
                     ${t.selectSpeciesBtn}
                   </button>
+                ` : `
+                  <span class="px-2.5 py-1.5 rounded-xl bg-[#E2E8F0] text-[#475569] font-display font-bold text-[11px]">${t.lockedBadge}</span>
                 `}
               </div>
             `;
@@ -1276,11 +1392,15 @@ function openSpeciesModal() {
 }
 
 function plantSpecies(newId) {
-  if (state.treeStage === 5 && !state.grownGarden.includes(state.species)) {
+  const sp = SPECIES_DATA[newId];
+  if (!sp || (!sp.isStarter && !state.firstTreeMatured)) return;
+
+  const currentStage = getTreeStageFromReceipts(state.treeReceiptsCount);
+  if (currentStage === 5 && !state.grownGarden.includes(state.species)) {
     state.grownGarden.push(state.species);
   }
   state.species = newId;
-  state.treeStage = 1;
+  state.treeReceiptsCount = 0;
   closeModal();
   render();
   showToast(T[state.lang].toastPlanted);
@@ -1327,8 +1447,8 @@ function renderTutorialModal() {
   if (!state.showTutorial) return;
   const t = T[state.lang];
   const step = t.tutorialSteps[state.tutorialStep];
-  const icons = ['sprout', 'qr-code', 'flower-2', 'pie-chart'];
-  const colors = ['bg-[#DDF3EA] text-[#1E6B52]', 'bg-[#FEF3C7] text-[#B45309]', 'bg-[#FCE7F3] text-[#9D174D]', 'bg-[#E3F3FE] text-[#1D5E8A]'];
+  const icons = ['qr-code', 'receipt-text', 'pie-chart', 'trees'];
+  const colors = ['bg-[#E3F3FE] text-[#1D5E8A]', 'bg-[#EDE9FE] text-[#5B3FA6]', 'bg-[#FEF3C7] text-[#B45309]', 'bg-[#DDF3EA] text-[#1E6B52]'];
 
   const root = document.getElementById('modal-root');
   root.innerHTML = `
@@ -1410,10 +1530,6 @@ function toggleLang() {
   state.lang = state.lang === 'pl' ? 'en' : 'pl';
   render();
 }
-function cycleTreeGrowth() {
-  state.treeStage = state.treeStage >= 5 ? 1 : state.treeStage + 1;
-  render();
-}
 function setReceiptSection(sec) {
   state.receiptSection = sec;
   render();
@@ -1473,7 +1589,7 @@ function showToast(msg) {
   el.className = 'absolute top-16 left-4 right-4 z-50 bg-[#143329] text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-lg text-center';
   el.textContent = msg;
   document.getElementById('app').appendChild(el);
-  setTimeout(() => el.remove(), 2400);
+  setTimeout(() => el.remove(), 2600);
 }
 
 // Init
