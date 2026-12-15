@@ -34,10 +34,17 @@
       background: radial-gradient(circle at top left, #E6F4EE 0%, #EFF6FA 50%, #F7F4FC 100%);
       color: #1A2E28;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 12px;
+      padding: 0;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 16px;
+      }
     }
 
     h1, h2, h3, .font-display {
@@ -46,23 +53,30 @@
 
     .phone-frame {
       width: 100%;
-      max-width: 420px;
-      height: 850px;
-      max-height: 94vh;
+      height: 100vh;
+      height: 100dvh;
       background: var(--bg-canvas);
-      border-radius: 38px;
-      box-shadow: 0 24px 60px rgba(24, 58, 48, 0.14), 0 0 0 8px rgba(255, 255, 255, 0.85);
-      border: 1.5px solid #D3E6DE;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       position: relative;
     }
 
+    @media (min-width: 500px) {
+      .phone-frame {
+        max-width: 420px;
+        height: 850px;
+        max-height: 94vh;
+        border-radius: 38px;
+        box-shadow: 0 24px 60px rgba(24, 58, 48, 0.14), 0 0 0 8px rgba(255, 255, 255, 0.85);
+        border: 1.5px solid #D3E6DE;
+      }
+    }
+
     .scroll-area {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 16px 104px 16px;
+      padding: 14px 14px 104px 14px;
       scrollbar-width: none;
     }
     .scroll-area::-webkit-scrollbar { display: none; }
@@ -103,10 +117,10 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(14px);
       border-top: 1.5px solid #DCEAE4;
-      padding: 8px 8px 14px 8px;
+      padding: 8px 6px calc(12px + env(safe-area-inset-bottom)) 6px;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       align-items: end;
@@ -114,16 +128,16 @@
     }
 
     .scan-fab {
-      width: 60px;
-      height: 60px;
-      border-radius: 22px;
+      width: 58px;
+      height: 58px;
+      border-radius: 20px;
       background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
       color: #3D2203;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 10px 22px rgba(245, 158, 11, 0.34), 0 0 0 4px #FFFBEB;
-      margin: -24px auto 2px auto;
+      margin: -22px auto 2px auto;
       transition: transform 0.18s ease;
     }
     .scan-fab:active { transform: scale(0.93); }
@@ -162,32 +176,32 @@
 <body>
 
 <div class="phone-frame" id="app">
-  <!-- Top HUD Header -->
-  <header class="px-4 pt-4 pb-2.5 flex items-center justify-between bg-white/80 backdrop-blur-md border-b border-[#DCEAE4] z-20">
-    <div class="flex items-center gap-2.5">
-      <div class="w-10 h-10 rounded-2xl bg-[#DDF3EA] border border-[#B8E2D0] flex items-center justify-center text-[#1E6B52] shadow-sm">
-        <i data-lucide="sprout" class="w-5 h-5"></i>
+  <!-- Top HUD Header (responsive, zero clipping on narrow phones) -->
+  <header class="px-3.5 pt-3 pb-2.5 flex items-center justify-between gap-2 bg-white/85 backdrop-blur-md border-b border-[#DCEAE4] z-20 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-9 h-9 shrink-0 rounded-2xl bg-[#DDF3EA] border border-[#B8E2D0] flex items-center justify-center text-[#1E6B52] shadow-sm">
+        <i data-lucide="sprout" class="w-4 h-4"></i>
       </div>
-      <div>
+      <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <span class="font-display font-bold text-[15px] text-[#143329] tracking-tight" id="brand-title">EkoParagon</span>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#5B3FA6]" id="hud-level">Poz. 14</span>
+          <span class="font-display font-bold text-[15px] text-[#143329] tracking-tight truncate" id="brand-title">EkoParagon</span>
+          <span class="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#5B3FA6] border border-[#DDD6FE]" id="hud-level">Poz. 14</span>
         </div>
-        <div class="text-[11px] font-medium text-[#4A6B60]" id="hud-rank">Strażnik Natury</div>
+        <div class="text-[11px] font-medium text-[#4A6B60] truncate" id="hud-rank">Strażnik Natury</div>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5">
-      <div class="px-2.5 py-1.5 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center gap-1">
+    <div class="flex items-center gap-1 shrink-0">
+      <div class="px-2 py-1.5 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center gap-1 whitespace-nowrap">
         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#B45309]"></i>
         <span class="font-display font-bold text-xs text-[#92400E]" id="hud-points">1 240</span>
       </div>
-      <button onclick="toggleLang()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#E3F3FE] border border-[#BAE0FC] font-display font-bold text-xs text-[#1D5E8A]" id="lang-btn">EN</button>
-      <button onclick="openTutorial()" title="Tutorial" class="pill-btn w-8 h-8 rounded-xl bg-[#F1F7F4] border border-[#D4E6DE] flex items-center justify-center text-[#2D5A4B]">
-        <i data-lucide="help-circle" class="w-4 h-4"></i>
+      <button onclick="toggleLang()" class="pill-btn px-2 py-1.5 rounded-xl bg-[#E3F3FE] border border-[#BAE0FC] font-display font-bold text-xs text-[#1D5E8A] whitespace-nowrap" id="lang-btn">EN</button>
+      <button onclick="openTutorial()" title="Tutorial" class="pill-btn w-7 h-7 rounded-xl bg-[#F1F7F4] border border-[#D4E6DE] flex items-center justify-center text-[#2D5A4B]">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
       </button>
-      <button onclick="resetDemo()" title="Reset demo" class="pill-btn w-8 h-8 rounded-xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center text-[#9D174D]">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+      <button onclick="resetDemo()" title="Reset demo" class="pill-btn w-7 h-7 rounded-xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center text-[#9D174D]">
+        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
       </button>
     </div>
   </header>
@@ -204,11 +218,6 @@
 
 <script>
 // ===================== PROGRESSIVE GROWTH CONFIG =====================
-// Cumulative e-receipts required for each growth stage:
-// Stage 1 -> Stage 2: +20 receipts (20 total)
-// Stage 2 -> Stage 3: +30 receipts (50 total)
-// Stage 3 -> Stage 4: +40 receipts (90 total)
-// Stage 4 -> Stage 5 (Full Bloom): +50 receipts (140 total)
 const STAGE_THRESHOLDS = [0, 20, 50, 90, 140];
 const MAX_TREE_RECEIPTS = 140;
 
@@ -561,8 +570,8 @@ const T = {
     selectSpeciesBtn: 'Posadź gatunek',
     tutorialSteps: [
       {
-        title: 'Zapobiegaj produkcji papierowych śmieci',
-        desc: 'Główną misją aplikacji jest ochrona środowiska i zapobieganie masowej produkcji niepotrzebnych paragonów termicznych, które nie nadają się do recyklingu. Pokaż jeden uniwersalny kod QR przy kasie w każdym sklepie (docelowo we wszystkich sieciach), aby zapisać e-paragon cyfrowo.',
+        title: 'Witaj w prototypie EkoParagon!',
+        desc: 'Naszym celem jest redukcja liczby drukowanych papierowych paragonów termicznych, które nie mogą być poddane recyklingowi i obciążają środowisko. Dzięki jednemu, uniwersalnemu kodowi QR z tej aplikacji, wszystkie Twoje paragony mogą zostać zapisane w wersji cyfrowej bezpośrednio na Twoim urządzeniu.',
         badge: 'Krok 1 z 4 • Misja i Uniwersalny QR'
       },
       {
@@ -654,8 +663,8 @@ const T = {
     selectSpeciesBtn: 'Plant species',
     tutorialSteps: [
       {
-        title: 'Prevent Needless Paper Waste',
-        desc: 'The app’s core mission is protecting the environment by preventing the mass production of unnecessary, non-recyclable thermal paper receipts. Show one universal QR code at checkout in any store (ultimately across all retailers) to save e-receipts digitally.',
+        title: 'Welcome to the EcoReceipt Prototype!',
+        desc: 'Our goal is to reduce the number of printed thermal paper receipts, which cannot be recycled and harm the environment. With one universal QR code from this app, all your receipts can be saved digitally directly on your device.',
         badge: 'Step 1 of 4 • Mission & Universal QR'
       },
       {
@@ -836,14 +845,14 @@ function renderHome(t) {
 
   return `
     <div class="space-y-3.5">
-      <!-- Growing Eco-Tree Card (Progressive milestones: 20 -> 50 -> 90 -> 140 receipts) -->
+      <!-- Growing Eco-Tree Card -->
       <div class="game-card p-3.5">
         <div class="flex items-center justify-between mb-2">
           <div>
             <div class="text-[11px] font-bold uppercase tracking-wider text-[#3E7A65]">${t.treeCardTitle}</div>
             <h2 class="font-display font-bold text-[17px] text-[#143329] leading-tight">${sp.name[state.lang]}</h2>
           </div>
-          <button onclick="openSpeciesModal()" class="pill-btn px-3 py-1.5 rounded-xl ${state.firstTreeMatured ? 'bg-[#EDE9FE] border-[#DDD6FE] text-[#5B3FA6]' : 'bg-[#F1F7F4] border-[#DCEAE4] text-[#56756A]'} border font-display font-bold text-xs flex items-center gap-1.5">
+          <button onclick="openSpeciesModal()" class="pill-btn px-3 py-1.5 rounded-xl ${state.firstTreeMatured ? 'bg-[#EDE9FE] border-[#DDD6FE] text-[#5B3FA6]' : 'bg-[#F1F7F4] border-[#DCEAE4] text-[#56756A]'} border font-display font-bold text-xs flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="${state.firstTreeMatured ? 'flower-2' : 'lock'}" class="w-3.5 h-3.5"></i>
             <span>${state.firstTreeMatured ? t.btnSpecies : t.btnSpeciesLocked}</span>
           </button>
@@ -851,16 +860,16 @@ function renderHome(t) {
 
         ${renderTreeSVG(state.species, currentStage)}
 
-        <div class="mt-2.5 flex items-center justify-between text-xs">
+        <div class="mt-2.5 flex items-center justify-between gap-2 text-xs">
           <span class="font-display font-bold text-[#1E6B52] bg-[#DDF3EA] px-2.5 py-1 rounded-lg">${stageLabel}</span>
-          <span class="text-[#56756A] font-medium">${sp.tag[state.lang]}</span>
+          <span class="text-[#56756A] font-medium whitespace-nowrap">${sp.tag[state.lang]}</span>
         </div>
 
         <!-- Stage-by-stage Progress Bar -->
         <div class="mt-2.5">
           <div class="flex justify-between text-[11px] font-semibold text-[#4A6B60] mb-1">
             <span>${progressInfo.text}</span>
-            <span>${progressInfo.pct}%</span>
+            <span class="ml-1 shrink-0">${progressInfo.pct}%</span>
           </div>
           <div class="w-full h-2 rounded-full bg-[#E8F3EE] overflow-hidden">
             <div class="h-full rounded-full bg-gradient-to-r from-[#3D9970] to-[#10B981] transition-all duration-300" style="width:${progressInfo.pct}%"></div>
@@ -876,7 +885,7 @@ function renderHome(t) {
           </div>
         ` : ''}
 
-        <!-- 3 Real-World Eco Impact Metrics including Trees Saved -->
+        <!-- 3 Real-World Eco Impact Metrics -->
         <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[#E6F1EC]">
           <div class="bg-[#F4FAF7] rounded-xl p-2 text-center">
             <div class="w-7 h-7 mx-auto rounded-lg bg-[#DDF3EA] text-[#1E6B52] flex items-center justify-center mb-1">
@@ -936,7 +945,7 @@ function renderHome(t) {
       <!-- Universal Checkout Code Quick Card -->
       <button onclick="openScanModal()" class="pill-btn w-full p-3.5 rounded-2xl bg-gradient-to-r from-[#E3F3FE] via-[#E8F6F1] to-[#FEF3C7] border border-[#CBE4F6] flex items-center justify-between text-left shadow-sm">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-white/90 text-[#1D5E8A] flex items-center justify-center shadow-sm">
+          <div class="w-11 h-11 shrink-0 rounded-2xl bg-white/90 text-[#1D5E8A] flex items-center justify-center shadow-sm">
             <i data-lucide="scan-line" class="w-5 h-5"></i>
           </div>
           <div>
@@ -944,10 +953,10 @@ function renderHome(t) {
             <div class="text-xs text-[#4A6B60]">${t.universalCodeSub}</div>
           </div>
         </div>
-        <i data-lucide="chevron-right" class="w-5 h-5 text-[#1D5E8A]"></i>
+        <i data-lucide="chevron-right" class="w-5 h-5 shrink-0 text-[#1D5E8A]"></i>
       </button>
 
-      <!-- Recent Receipts -->
+      <!-- Recent Receipts (clean, single-line aligned layout) -->
       <div class="game-card p-3.5">
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="font-display font-bold text-sm text-[#143329]">${t.recentReceipts}</h3>
@@ -955,20 +964,23 @@ function renderHome(t) {
         </div>
         <div class="space-y-2">
           ${state.receipts.slice(0, 3).map(r => `
-            <div onclick="openReceiptDetail('${r.id}')" class="cursor-pointer p-2.5 rounded-xl bg-[#F7FBF9] hover:bg-[#EDF7F3] border border-[#E2EFEA] flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-white border border-[#DCEAE4] flex items-center justify-center font-display font-bold text-xs text-[#1E6B52]">
+            <div onclick="openReceiptDetail('${r.id}')" class="cursor-pointer p-2.5 rounded-xl bg-[#F7FBF9] hover:bg-[#EDF7F3] border border-[#E2EFEA] flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 shrink-0 rounded-xl bg-white border border-[#DCEAE4] flex items-center justify-center font-display font-bold text-xs text-[#1E6B52]">
                   ${r.store.slice(0, 2).toUpperCase()}
                 </div>
-                <div>
-                  <div class="font-semibold text-sm text-[#143329]">${r.store}</div>
-                  <div class="text-[11px] text-[#56756A] flex items-center gap-1.5">
-                    <span>${r.date}</span>
-                    ${r.warranty ? `<span class="px-1.5 py-0.2 rounded bg-[#EDE9FE] text-[#5B3FA6] font-semibold">${t.warrantyBadge}</span>` : ''}
-                  </div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-sm text-[#143329] truncate">${r.store}</div>
+                  <div class="text-[11px] text-[#56756A] whitespace-nowrap">${r.date}</div>
+                  ${r.warranty ? `
+                    <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EDE9FE] text-[#5B3FA6] text-[10px] font-bold whitespace-nowrap">
+                      <i data-lucide="shield-check" class="w-3 h-3"></i>
+                      <span>${t.warrantyBadge}</span>
+                    </div>
+                  ` : ''}
                 </div>
               </div>
-              <div class="font-display font-bold text-sm text-[#143329]">${r.amount.toFixed(2)} zł</div>
+              <div class="font-display font-bold text-sm text-[#143329] whitespace-nowrap shrink-0">${r.amount.toFixed(2)} zł</div>
             </div>
           `).join('')}
         </div>
@@ -1010,19 +1022,24 @@ function renderReceipts(t) {
 
       <div class="space-y-2.5">
         ${filtered.map(r => `
-          <div onclick="openReceiptDetail('${r.id}')" class="game-card cursor-pointer p-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center font-display font-bold text-sm">
+          <div onclick="openReceiptDetail('${r.id}')" class="game-card cursor-pointer p-3.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 shrink-0 rounded-2xl bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center font-display font-bold text-sm">
                 ${r.store.slice(0, 2).toUpperCase()}
               </div>
-              <div>
-                <div class="font-display font-bold text-sm text-[#143329]">${r.store}</div>
-                <div class="text-xs text-[#56756A]">${r.date} • ${r.items.length} poz.</div>
-                ${r.warranty ? `<div class="mt-1 inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#EDE9FE] text-[#5B3FA6]">${t.warrantyBadge} (${r.warrantyUntil})</div>` : ''}
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-[#143329] truncate">${r.store}</div>
+                <div class="text-xs text-[#56756A] whitespace-nowrap">${r.date} • ${r.items.length} poz.</div>
+                ${r.warranty ? `
+                  <div class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#EDE9FE] text-[#5B3FA6] whitespace-nowrap">
+                    <i data-lucide="shield-check" class="w-3 h-3"></i>
+                    <span>${t.warrantyBadge} (${r.warrantyUntil})</span>
+                  </div>
+                ` : ''}
               </div>
             </div>
-            <div class="text-right">
-              <div class="font-display font-bold text-base text-[#143329]">${r.amount.toFixed(2)} zł</div>
+            <div class="text-right shrink-0">
+              <div class="font-display font-bold text-base text-[#143329] whitespace-nowrap">${r.amount.toFixed(2)} zł</div>
               <span class="text-[11px] font-semibold text-[#1E6B52]">e-paragon</span>
             </div>
           </div>
