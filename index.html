@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EkoParagon / EcoReceipt — Interactive MVP Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-canvas: #F3F8F6;
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --border-soft: #DCEAE4;
+      --sage-light: #DDF3EA;
+      --sage-dark: #1E6B52;
+      --sky-light: #E3F3FE;
+      --sky-dark: #1D5E8A;
+      --lavender-light: #EDE9FE;
+      --lavender-dark: #5B3FA6;
+      --gold-light: #FEF3C7;
+      --gold-dark: #9A5B13;
+      --rose-light: #FCE7F3;
+      --rose-dark: #9D174D;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top left, #E6F4EE 0%, #EFF6FA 50%, #F7F4FC 100%);
+      color: #1A2E28;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      height: 850px;
+      max-height: 94vh;
+      background: var(--bg-canvas);
+      border-radius: 38px;
+      box-shadow: 0 24px 60px rgba(24, 58, 48, 0.14), 0 0 0 8px rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #D3E6DE;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 104px 16px;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    .game-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 24px;
+      box-shadow: 0 6px 20px rgba(28, 66, 54, 0.05);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pill-btn {
+      transition: all 0.16s ease;
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.08); }
+    }
+    .firefly {
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      border-top: 1.5px solid #DCEAE4;
+      padding: 8px 8px 14px 8px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: end;
+      z-index: 30;
+    }
+
+    .scan-fab {
+      width: 60px;
+      height: 60px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+      color: #3D2203;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px rgba(245, 158, 11, 0.34), 0 0 0 4px #FFFBEB;
+      margin: -24px auto 2px auto;
+      transition: transform 0.18s ease;
+    }
+    .scan-fab:active { transform: scale(0.93); }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 42, 35, 0.45);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.center-modal {
+      align-items: center;
+    }
+
+    .frosted-scratch {
+      background: linear-gradient(135deg, #FDE68A 0%, #FCD34D 48%, #FBBF24 100%);
+      border: 2px dashed #D97706;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .frosted-scratch::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.55) 0%, transparent 55%);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone-frame" id="app">
+  <!-- Top HUD Header -->
+  <header class="px-4 pt-4 pb-2.5 flex items-center justify-between bg-white/80 backdrop-blur-md border-b border-[#DCEAE4] z-20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl bg-[#DDF3EA] border border-[#B8E2D0] flex items-center justify-center text-[#1E6B52] shadow-sm">
+        <i data-lucide="sprout" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-display font-bold text-[15px] text-[#143329] tracking-tight" id="brand-title">EkoParagon</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#5B3FA6]" id="hud-level">Poz. 14</span>
+        </div>
+        <div class="text-[11px] font-medium text-[#4A6B60]" id="hud-rank">Strażnik Natury</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <div class="px-2.5 py-1.5 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center gap-1">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#B45309]"></i>
+        <span class="font-display font-bold text-xs text-[#92400E]" id="hud-points">1 240</span>
+      </div>
+      <button onclick="toggleLang()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#E3F3FE] border border-[#BAE0FC] font-display font-bold text-xs text-[#1D5E8A]" id="lang-btn">EN</button>
+      <button onclick="openTutorial()" title="Tutorial" class="pill-btn w-8 h-8 rounded-xl bg-[#F1F7F4] border border-[#D4E6DE] flex items-center justify-center text-[#2D5A4B]">
+        <i data-lucide="help-circle" class="w-4 h-4"></i>
+      </button>
+      <button onclick="resetDemo()" title="Reset demo" class="pill-btn w-8 h-8 rounded-xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center text-[#9D174D]">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Screen Content -->
+  <main class="scroll-area" id="main-content"></main>
+
+  <!-- Bottom 5-Item Navigation with Centered Scan Button -->
+  <nav class="tab-bar" id="bottom-nav"></nav>
+
+  <!-- Modals Container -->
+  <div id="modal-root"></div>
+</div>
+
+<script>
+// ===================== STATE & DATA =====================
+const SPECIES_DATA = {
+  oak: {
+    id: 'oak',
+    name: { pl: 'Pradawny Eko-Dąb', en: 'Ancient Eco-Oak' },
+    tag: { pl: 'Rodzimy • Leśny', en: 'Native • Forest' },
+    origin: { pl: 'Puszcza Białowieska', en: 'Białowieża Forest' },
+    bgGrad: ['#DDF3EA', '#E5F4FD', '#F4F9F6'],
+    canopyColors: ['#5BB88A', '#3D9970', '#84D2A8'],
+    accentColor: '#F59E0B',
+    unlocked: true
+  },
+  sakura: {
+    id: 'sakura',
+    name: { pl: 'Japońska Sakura', en: 'Kyoto Sakura' },
+    tag: { pl: 'Egzotyczny • Kwitnący', en: 'Exotic • Blossoming' },
+    origin: { pl: 'Ogrody Kioto', en: 'Kyoto Gardens' },
+    bgGrad: ['#FCE7F3', '#EDE9FE', '#FFF7FB'],
+    canopyColors: ['#F9A8D4', '#F472B6', '#FBCFE8'],
+    accentColor: '#DB2777',
+    unlocked: true
+  },
+  monstera: {
+    id: 'monstera',
+    name: { pl: 'Egzotyczna Monstera', en: 'Tropical Monstera' },
+    tag: { pl: 'Tropikalny • Dżungla', en: 'Tropical • Rainforest' },
+    origin: { pl: 'Ameryka Środkowa', en: 'Central America' },
+    bgGrad: ['#D1FAE5', '#ECFCCB', '#F3FAF6'],
+    canopyColors: ['#10B981', '#059669', '#6EE7B7'],
+    accentColor: '#D97706',
+    unlocked: true
+  },
+  ginkgo: {
+    id: 'ginkgo',
+    name: { pl: 'Złoty Miłorząb Bonsai', en: 'Golden Ginkgo Bonsai' },
+    tag: { pl: 'Egzotyczny • Zen', en: 'Exotic • Zen' },
+    origin: { pl: 'Góry Wschodniej Azji', en: 'East Asian Highlands' },
+    bgGrad: ['#FEF3C7', '#E0F2FE', '#FFFDF5'],
+    canopyColors: ['#FBBF24', '#F59E0B', '#FDE68A'],
+    accentColor: '#B45309',
+    unlocked: true
+  },
+  jacaranda: {
+    id: 'jacaranda',
+    name: { pl: 'Błękitna Jakaranda', en: 'Blue Jacaranda' },
+    tag: { pl: 'Egzotyczny • Neotropiki', en: 'Exotic • Neotropics' },
+    origin: { pl: 'Ameryka Południowa', en: 'South America' },
+    bgGrad: ['#EDE9FE', '#E0E7FF', '#F8F6FF'],
+    canopyColors: ['#A78BFA', '#8B5CF6', '#C4B5FD'],
+    accentColor: '#6D28D9',
+    unlocked: true
+  }
+};
+
+const STAGE_NAMES = {
+  pl: [
+    'Etap 1/5 • Młoda Sadzonka',
+    'Etap 2/5 • Rozwijające się Drzewko',
+    'Etap 3/5 • Silna Korona',
+    'Etap 4/5 • Kwitnący Okaz',
+    'Etap 5/5 • Pełny Rozkwit'
+  ],
+  en: [
+    'Stage 1/5 • Young Sapling',
+    'Stage 2/5 • Growing Sprout',
+    'Stage 3/5 • Lush Canopy',
+    'Stage 4/5 • Blossoming Tree',
+    'Stage 5/5 • Full Bloom'
+  ]
+};
+
+const STORE_PRESETS = [
+  {
+    id: 'lidl',
+    store: 'Lidl',
+    category: 'groceries',
+    amount: 64.50,
+    paperSaved: 0.42,
+    waterSaved: 0.55,
+    points: 65,
+    warranty: false,
+    items: [
+      { pl: 'Awokado Bio 2 szt.', en: 'Organic Avocado 2 pcs', price: 11.98 },
+      { pl: 'Chleb żytni na zakwasie', en: 'Sourdough Rye Bread', price: 6.49 },
+      { pl: 'Oliwa z oliwek Extra Virgin', en: 'Extra Virgin Olive Oil', price: 29.99 },
+      { pl: 'Borówki amerykańskie 300g', en: 'Fresh Blueberries 300g', price: 16.04 }
+    ]
+  },
+  {
+    id: 'costa',
+    store: 'Costa Coffee',
+    category: 'cafe',
+    amount: 24.00,
+    paperSaved: 0.25,
+    waterSaved: 0.30,
+    points: 40,
+    warranty: false,
+    items: [
+      { pl: 'Flat White na mleku owsianym', en: 'Oat Milk Flat White', price: 16.50 },
+      { pl: 'Croissant maślany', en: 'Butter Croissant', price: 7.50 }
+    ]
+  },
+  {
+    id: 'reserved',
+    store: 'Reserved',
+    category: 'fashion',
+    amount: 179.99,
+    paperSaved: 0.55,
+    waterSaved: 0.80,
+    points: 120,
+    warranty: true,
+    warrantyUntil: '2028-12-15',
+    items: [
+      { pl: 'Sweter z bawełny organicznej', en: 'Organic Cotton Sweater', price: 129.99 },
+      { pl: 'Skarpety bambusowe 3-pak', en: 'Bamboo Socks 3-Pack', price: 50.00 }
+    ]
+  },
+  {
+    id: 'rossmann',
+    store: 'Rossmann',
+    category: 'beauty',
+    amount: 52.80,
+    paperSaved: 0.36,
+    waterSaved: 0.45,
+    points: 55,
+    warranty: false,
+    items: [
+      { pl: 'Krem nawilżający z SPF 50', en: 'Moisturizing Cream SPF 50', price: 34.90 },
+      { pl: 'Szampon w kostce naturalny', en: 'Natural Solid Shampoo Bar', price: 17.90 }
+    ]
+  }
+];
+
+const INITIAL_STATE = {
+  lang: 'pl',
+  activeTab: 'home',
+  species: 'oak',
+  treeStage: 3, // 1..5
+  grownGarden: ['sakura'],
+  points: 1240,
+  level: 14,
+  streak: 12,
+  shieldActive: true,
+  paperMeters: 18.4,
+  waterLiters: 24.5,
+  receiptSection: 'all',
+  expenseMode: 'category',
+  expensePeriod: 'thisMonth',
+  compareLeft: 'thisMonth',
+  compareRight: 'lastMonth',
+  tutorialStep: 0,
+  showTutorial: true,
+  scanCycleIndex: 0,
+  receipts: [
+    {
+      id: 'R-101',
+      store: 'Biedronka',
+      category: 'groceries',
+      date: '2026-12-14',
+      amount: 88.40,
+      warranty: false,
+      items: [
+        { pl: 'Warzywa i owoce sezonowe', en: 'Seasonal Fruits & Veggies', price: 32.40 },
+        { pl: 'Nabiał i jajka z wolnego wybiegu', en: 'Dairy & Free-Range Eggs', price: 28.00 },
+        { pl: 'Orzechy włoskie i migdały', en: 'Walnuts & Almonds', price: 28.00 }
+      ]
+    },
+    {
+      id: 'R-102',
+      store: 'Zara',
+      category: 'fashion',
+      date: '2026-12-11',
+      amount: 219.00,
+      warranty: true,
+      warrantyUntil: '2028-12-11',
+      items: [
+        { pl: 'Płaszcz wełniany pastelowy', en: 'Pastel Wool Blend Coat', price: 219.00 }
+      ]
+    },
+    {
+      id: 'R-103',
+      store: 'Green Caffè Nero',
+      category: 'cafe',
+      date: '2026-12-09',
+      amount: 29.50,
+      warranty: false,
+      items: [
+        { pl: 'Matcha Latte', en: 'Matcha Latte', price: 18.50 },
+        { pl: 'Tarta cytrynowa', en: 'Lemon Tart', price: 11.00 }
+      ]
+    },
+    {
+      id: 'R-104',
+      store: 'Rossmann',
+      category: 'beauty',
+      date: '2026-12-05',
+      amount: 64.20,
+      warranty: false,
+      items: [
+        { pl: 'Serum z witaminą C', en: 'Vitamin C Serum', price: 42.20 },
+        { pl: 'Balsam do ust eko', en: 'Eco Lip Balm', price: 22.00 }
+      ]
+    }
+  ],
+  cards: [
+    { id: 'c1', name: 'Moja Biedronka', number: '6042 •••• 8819', color: 'from-[#FEE2E2] to-[#FEF3C7]', text: '#991B1B', barcode: '590123400112' },
+    { id: 'c2', name: 'Lidl Plus', number: '7710 •••• 3390', color: 'from-[#DBEAFE] to-[#FEF9C3]', text: '#1E40AF', barcode: '590987654321' },
+    { id: 'c3', name: 'Klub Rossmann', number: '4491 •••• 2045', color: 'from-[#FCE7F3] to-[#EDE9FE]', text: '#9D174D', barcode: '590555123987' },
+    { id: 'c4', name: 'Costa Coffee Club', number: '8820 •••• 5102', color: 'from-[#FDE68A] to-[#FED7AA]', text: '#92400E', barcode: '590777888999' }
+  ],
+  missions: [
+    { id: 'm1', title: { pl: 'Kawosz Bez Papieru', en: 'Paperless Coffee Lover' }, desc: { pl: 'Zeskanuj 5 e-paragonów w kawiarniach', en: 'Scan 5 e-receipts at cafés' }, progress: 4, total: 5, reward: 200, claimed: false },
+    { id: 'm2', title: { pl: 'Strażnik Gwarancji', en: 'Warranty Guardian' }, desc: { pl: 'Zapisz paragon z 2-letnią gwarancją', en: 'Save a receipt with 2-year warranty' }, progress: 1, total: 1, reward: 150, claimed: false },
+    { id: 'm3', title: { pl: 'Kolekcjoner Gatunków', en: 'Species Collector' }, desc: { pl: 'Wyhoduj drzewo do 5. etapu rozkwitu', en: 'Grow a tree to Stage 5 full bloom' }, progress: 1, total: 1, reward: 300, claimed: false }
+  ],
+  rewards: [
+    { id: 'rw1', brand: 'Costa Coffee', title: { pl: 'Darmowa kawa dowolna', en: 'Free Any-Size Coffee' }, cost: 450, redeemed: false },
+    { id: 'rw2', brand: 'Reserved', title: { pl: 'Zniżka -15% na kolekcję Eco', en: '-15% Off Eco Collection' }, cost: 600, redeemed: false },
+    { id: 'rw3', brand: 'Las Na Zawsze', title: { pl: 'Posadzenie prawdziwego drzewa', en: 'Plant a Real Forest Tree' }, cost: 900, redeemed: false }
+  ]
+};
+
+let state = JSON.parse(JSON.stringify(INITIAL_STATE));
+
+// ===================== I18N DICTIONARY =====================
+const T = {
+  pl: {
+    brand: 'EkoParagon',
+    rank: 'Strażnik Natury',
+    levelPrefix: 'Poz.',
+    navHome: 'Start',
+    navReceipts: 'Paragony',
+    navScan: 'Skanuj',
+    navExpenses: 'Wydatki',
+    navWallet: 'Portfel',
+    treeCardTitle: 'Twoje Eko-Drzewo',
+    btnSpecies: 'Gatunki',
+    btnGrowth: 'Wzrost',
+    savedPaper: 'Uratowany papier',
+    savedWater: 'Oszczędzona woda',
+    fullBloomBanner: 'Osiągnięto pełny rozkwit! Możesz posadzić kolejny gatunek.',
+    plantNextBtn: 'Posadź nową',
+    streakDays: 'dni bez papieru',
+    multiplier: 'Mnożnik 1.5x',
+    shield: 'Tarcza: aktywna',
+    daysShort: ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'],
+    universalCodeBtn: 'Uniwersalny kod do kasy',
+    universalCodeSub: 'Jeden kod do wszystkich sklepów i kas',
+    recentReceipts: 'Ostatnie e-paragony',
+    seeAll: 'Wszystkie',
+    warrantyBadge: 'Gwarancja 24 mies.',
+    receiptsTitle: 'Archiwum e-paragonów',
+    secAll: 'Wszystkie',
+    secGroceries: 'Spożywcze',
+    secFashion: 'Moda',
+    secCafe: 'Kawiarnie',
+    secBeauty: 'Drogeria',
+    secWarranty: 'Z gwarancją',
+    expensesTitle: 'Analiza wydatków',
+    modeCat: 'Kategorie',
+    modeStore: 'Sklepy',
+    compareTitle: 'Porównywarka 1:1',
+    thisMonth: 'Ten miesiąc',
+    lastMonth: 'Poprzedni mies.',
+    avgQuarter: 'Średnia 3 mies.',
+    walletTitle: 'Portfel kart i Misje',
+    subCards: 'Karty lojalnościowe',
+    subMissions: 'Misje i Nagrody',
+    addCard: '+ Dodaj kartę',
+    claimBtn: 'Odbierz',
+    claimedBtn: 'Odebrano',
+    redeemBtn: 'Wymień',
+    redeemedBtn: 'Aktywny kod',
+    scanModalTitle: 'Uniwersalny kod do kasy',
+    scanModalSub: 'Działa przy każdej kasie. Po zeskanowaniu e-paragon oraz punkty z kart lojalnościowych zapisują się automatycznie.',
+    universalBadge: 'Aktywny we wszystkich sieciach handlowych',
+    simulateBtn: 'Symuluj skan w kasie',
+    bonusTitle: 'Eko-Bonus po skanie!',
+    scratchPrompt: 'Dotknij, aby odkryć bonus za e-paragon',
+    bonusRevealed: 'Zdobyto +75 EkoPunktów oraz kroplę wzrostu dla drzewa!',
+    collectClose: 'Zapisz i wróć',
+    speciesModalTitle: 'Szklarnia i Gatunki Drzew',
+    speciesModalSub: 'Wybierz rodzimy lub egzotyczny gatunek do hodowli. Gdy drzewo osiągnie 5. etap, trafia do Twojego Gaju.',
+    grownGardenTitle: 'Twój Gaj Wyhodowanych Roślin',
+    activeBadge: 'Aktywna',
+    selectSpeciesBtn: 'Hoduj ten gatunek',
+    tutorialSteps: [
+      {
+        title: 'Witaj w EkoParagon!',
+        desc: 'Koniec z toksycznymi paragonami z bisfenolem i wypchanym portfelem. Pokaż jeden uniwersalny kod przy każdej kasie, a reszta dzieje się sama.',
+        badge: 'Krok 1 z 4 • Start'
+      },
+      {
+        title: 'Jeden kod na środku menu',
+        desc: 'Kliknij złoty przycisk „Skanuj” na dole ekranu i przetestuj skanowanie przy kasie — system automatycznie rozpozna sklep i naliczy punkty.',
+        badge: 'Krok 2 z 4 • Skaner'
+      },
+      {
+        title: 'Hoduj drzewa i gatunki egzotyczne',
+        desc: 'Każdy e-paragon rozwija Twoje drzewo przez 5 etapów. Po pełnym rozkwicie możesz posadzić Sakurę, Monsterę, Miłorząb lub Jakarandę!',
+        badge: 'Krok 3 z 4 • Grywalizacja'
+      },
+      {
+        title: 'Gwarancje, Wydatki i Karty',
+        desc: 'Porównuj wydatki 1:1, pilnuj 2-letnich gwarancji i trzymaj wszystkie karty lojalnościowe w jednym miejscu.',
+        badge: 'Krok 4 z 4 • Finanse'
+      }
+    ],
+    tutSkip: 'Pomiń',
+    tutBack: 'Wstecz',
+    tutNext: 'Dalej',
+    tutStart: 'Rozpocznij test',
+    toastReset: 'Zresetowano stan prototypu do wartości początkowych',
+    toastPlanted: 'Posadzono nowy gatunek! Rozpoczynasz od Etapu 1.'
+  },
+  en: {
+    brand: 'EcoReceipt',
+    rank: 'Nature Guardian',
+    levelPrefix: 'Lvl',
+    navHome: 'Home',
+    navReceipts: 'Receipts',
+    navScan: 'Scan',
+    navExpenses: 'Expenses',
+    navWallet: 'Wallet',
+    treeCardTitle: 'Your Eco-Tree',
+    btnSpecies: 'Species',
+    btnGrowth: 'Growth',
+    savedPaper: 'Paper saved',
+    savedWater: 'Water saved',
+    fullBloomBanner: 'Full bloom reached! You can plant a new species.',
+    plantNextBtn: 'Plant next',
+    streakDays: 'paperless days',
+    multiplier: '1.5x Multiplier',
+    shield: 'Shield: active',
+    daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    universalCodeBtn: 'Universal checkout code',
+    universalCodeSub: 'One universal code for every checkout',
+    recentReceipts: 'Recent e-receipts',
+    seeAll: 'See all',
+    warrantyBadge: '24-mo warranty',
+    receiptsTitle: 'E-Receipts Archive',
+    secAll: 'All',
+    secGroceries: 'Groceries',
+    secFashion: 'Fashion',
+    secCafe: 'Cafés',
+    secBeauty: 'Beauty',
+    secWarranty: 'Warranty',
+    expensesTitle: 'Expense Analytics',
+    modeCat: 'Categories',
+    modeStore: 'Stores',
+    compareTitle: '1:1 Comparison',
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
+    avgQuarter: '3-mo average',
+    walletTitle: 'Cards Wallet & Quests',
+    subCards: 'Loyalty Cards',
+    subMissions: 'Quests & Rewards',
+    addCard: '+ Add card',
+    claimBtn: 'Claim',
+    claimedBtn: 'Claimed',
+    redeemBtn: 'Redeem',
+    redeemedBtn: 'Code active',
+    scanModalTitle: 'Universal checkout code',
+    scanModalSub: 'Works at any checkout. Once scanned, your e-receipt and loyalty points are saved automatically.',
+    universalBadge: 'Accepted across all partner stores',
+    simulateBtn: 'Simulate checkout scan',
+    bonusTitle: 'Post-Scan Eco-Bonus!',
+    scratchPrompt: 'Tap to reveal your e-receipt reward',
+    bonusRevealed: 'You earned +75 EcoPoints & a growth drop for your tree!',
+    collectClose: 'Save & return',
+    speciesModalTitle: 'Greenhouse & Tree Species',
+    speciesModalSub: 'Choose a native or exotic plant to grow. Once a tree reaches Stage 5, it joins your Grove.',
+    grownGardenTitle: 'Your Grown Plants Grove',
+    activeBadge: 'Active',
+    selectSpeciesBtn: 'Grow this species',
+    tutorialSteps: [
+      {
+        title: 'Welcome to EcoReceipt!',
+        desc: 'Say goodbye to toxic BPA thermal receipts and bulky wallets. Show one universal code at any checkout and let the app organize everything.',
+        badge: 'Step 1 of 4 • Welcome'
+      },
+      {
+        title: 'One code in the center menu',
+        desc: 'Tap the golden "Scan" button in the center of the bottom bar and simulate a checkout scan — the receipt and loyalty points sync automatically.',
+        badge: 'Step 2 of 4 • Scanner'
+      },
+      {
+        title: 'Grow Native & Exotic Species',
+        desc: 'Every e-receipt grows your tree across 5 stages. At full bloom, plant Kyoto Sakura, Tropical Monstera, Golden Bonsai, or Blue Jacaranda!',
+        badge: 'Step 3 of 4 • Gamification'
+      },
+      {
+        title: 'Warranties, Analytics & Cards',
+        desc: 'Compare spending 1:1, track 2-year warranties automatically, and store all loyalty cards in one clean wallet.',
+        badge: 'Step 4 of 4 • Smart Wallet'
+      }
+    ],
+    tutSkip: 'Skip',
+    tutBack: 'Back',
+    tutNext: 'Next',
+    tutStart: 'Start testing',
+    toastReset: 'Prototype reset to initial demo state',
+    toastPlanted: 'New species planted! Starting at Stage 1.'
+  }
+};
+
+let walletSubTab = 'cards';
+
+// ===================== ILLUSTRATION RENDERER =====================
+function renderTreeSVG(speciesId, stage) {
+  const sp = SPECIES_DATA[speciesId] || SPECIES_DATA.oak;
+  const [c1, c2, c3] = sp.canopyColors;
+  const [bg1, bg2] = sp.bgGrad;
+  const trunkHeight = 34 + stage * 11;
+  const trunkWidth = 7 + stage * 2.2;
+
+  let foliage = '';
+  if (speciesId === 'monstera') {
+    const leafCount = stage + 2;
+    for (let i = 0; i < leafCount; i++) {
+      const angle = -65 + (i * (130 / Math.max(1, leafCount - 1)));
+      const rad = (angle * Math.PI) / 180;
+      const lx = 150 + Math.sin(rad) * (24 + stage * 8);
+      const ly = 112 - Math.cos(rad) * (18 + stage * 7);
+      foliage += `
+        <g transform="translate(${lx}, ${ly}) rotate(${angle * 0.65})">
+          <ellipse cx="0" cy="-12" rx="${14 + stage * 2.4}" ry="${22 + stage * 3.5}" fill="${i % 2 === 0 ? c1 : c2}" />
+          <line x1="0" y1="6" x2="0" y2="-28" stroke="#D1FAE5" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="-6" cy="-12" r="2.2" fill="${bg1}"/>
+          <circle cx="6" cy="-16" r="2.2" fill="${bg1}"/>
+        </g>`;
+    }
+  } else {
+    const rMain = 22 + stage * 9;
+    foliage += `
+      <circle cx="150" cy="${114 - stage * 6}" r="${rMain}" fill="${c1}" />
+      ${stage >= 2 ? `<circle cx="${126 - stage * 3}" cy="${122 - stage * 4}" r="${rMain * 0.78}" fill="${c2}" />` : ''}
+      ${stage >= 2 ? `<circle cx="${174 + stage * 3}" cy="${122 - stage * 4}" r="${rMain * 0.78}" fill="${c2}" />` : ''}
+      ${stage >= 3 ? `<circle cx="150" cy="${96 - stage * 7}" r="${rMain * 0.72}" fill="${c3}" />` : ''}
+    `;
+  }
+
+  let blossoms = '';
+  if (stage >= 4) {
+    const spots = [
+      [132, 92], [168, 96], [148, 76], [120, 114], [180, 112], [154, 108]
+    ];
+    spots.slice(0, stage === 5 ? 6 : 3).forEach(([bx, by]) => {
+      blossoms += `<circle cx="${bx}" cy="${by - stage * 3}" r="${stage === 5 ? 4.2 : 3}" fill="${sp.accentColor}" opacity="0.9"/>
+                   <circle cx="${bx}" cy="${by - stage * 3}" r="1.5" fill="#FFFFFF"/>`;
+    });
+  }
+
+  return `
+    <svg viewBox="0 0 300 175" class="w-full h-40 rounded-2xl overflow-hidden border border-[#DCEAE4]">
+      <defs>
+        <linearGradient id="sky_${speciesId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${bg2}" />
+          <stop offset="100%" stop-color="${bg1}" />
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="78%" cy="22%" r="42%">
+          <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <rect width="300" height="175" fill="url(#sky_${speciesId})" />
+      <rect width="300" height="175" fill="url(#sunGlow)" />
+      <circle cx="235" cy="36" r="16" fill="#FDE68A" opacity="0.85"/>
+
+      <!-- Soft layered hills -->
+      <path d="M0 135 Q 75 112 160 132 T 300 124 L 300 175 L 0 175 Z" fill="#CFE9DE" opacity="0.7"/>
+      <path d="M0 146 Q 110 128 210 144 T 300 138 L 300 175 L 0 175 Z" fill="#B5DEC9" opacity="0.85"/>
+
+      <!-- Ground sanctuary circle -->
+      <ellipse cx="150" cy="153" rx="${34 + stage * 6}" ry="8" fill="#88C5A8" opacity="0.55"/>
+
+      <!-- Tree Group -->
+      <g class="animate-float">
+        ${speciesId !== 'monstera' ? `
+          <path d="M${150 - trunkWidth/2} 152 L${150 - trunkWidth/3.2} ${152 - trunkHeight} L${150 + trunkWidth/3.2} ${152 - trunkHeight} L${150 + trunkWidth/2} 152 Z" fill="#7C5841" rx="4"/>
+          ${stage >= 3 ? `<path d="M150 ${152 - trunkHeight*0.55} L${132 - stage*2} ${152 - trunkHeight*0.85}" stroke="#7C5841" stroke-width="4" stroke-linecap="round"/>` : ''}
+          ${stage >= 3 ? `<path d="M150 ${152 - trunkHeight*0.62} L${168 + stage*2} ${152 - trunkHeight*0.88}" stroke="#7C5841" stroke-width="4" stroke-linecap="round"/>` : ''}
+        ` : `
+          <path d="M148 152 Q 146 132 150 116" stroke="#15803D" stroke-width="5" stroke-linecap="round" fill="none"/>
+        `}
+        ${foliage}
+        ${blossoms}
+      </g>
+
+      <!-- Fireflies / light motes -->
+      <circle cx="96" cy="76" r="2.6" fill="#F59E0B" class="firefly"/>
+      <circle cx="206" cy="68" r="2.4" fill="#10B981" class="firefly"/>
+      ${stage >= 4 ? `<circle cx="114" cy="52" r="2.8" fill="#FBBF24" class="firefly"/>` : ''}
+      ${stage === 5 ? `<circle cx="192" cy="48" r="3" fill="#EC4899" class="firefly"/>` : ''}
+    </svg>
+  `;
+}
+
+// ===================== RENDER VIEWS =====================
+function render() {
+  const t = T[state.lang];
+  document.getElementById('brand-title').textContent = t.brand;
+  document.getElementById('hud-level').textContent = `${t.levelPrefix} ${state.level}`;
+  document.getElementById('hud-rank').textContent = t.rank;
+  document.getElementById('hud-points').textContent = state.points.toLocaleString('pl-PL');
+  document.getElementById('lang-btn').textContent = state.lang === 'pl' ? 'EN' : 'PL';
+
+  const main = document.getElementById('main-content');
+  if (state.activeTab === 'home') main.innerHTML = renderHome(t);
+  else if (state.activeTab === 'receipts') main.innerHTML = renderReceipts(t);
+  else if (state.activeTab === 'expenses') main.innerHTML = renderExpenses(t);
+  else if (state.activeTab === 'wallet') main.innerHTML = renderWallet(t);
+
+  renderBottomNav(t);
+  lucide.createIcons();
+}
+
+function renderBottomNav(t) {
+  const nav = document.getElementById('bottom-nav');
+  const itemClass = (tab) => state.activeTab === tab
+    ? 'text-[#1E6B52] font-bold'
+    : 'text-[#638277] font-medium';
+
+  nav.innerHTML = `
+    <button onclick="setTab('home')" class="flex flex-col items-center gap-1 ${itemClass('home')}">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[11px]">${t.navHome}</span>
+    </button>
+    <button onclick="setTab('receipts')" class="flex flex-col items-center gap-1 ${itemClass('receipts')}">
+      <i data-lucide="receipt-text" class="w-5 h-5"></i>
+      <span class="text-[11px]">${t.navReceipts}</span>
+    </button>
+    <button onclick="openScanModal()" class="flex flex-col items-center">
+      <div class="scan-fab">
+        <i data-lucide="qr-code" class="w-7 h-7"></i>
+      </div>
+      <span class="text-[11px] font-bold text-[#9A5B13]">${t.navScan}</span>
+    </button>
+    <button onclick="setTab('expenses')" class="flex flex-col items-center gap-1 ${itemClass('expenses')}">
+      <i data-lucide="pie-chart" class="w-5 h-5"></i>
+      <span class="text-[11px]">${t.navExpenses}</span>
+    </button>
+    <button onclick="setTab('wallet')" class="flex flex-col items-center gap-1 ${itemClass('wallet')}">
+      <i data-lucide="wallet" class="w-5 h-5"></i>
+      <span class="text-[11px]">${t.navWallet}</span>
+    </button>
+  `;
+}
+
+function renderHome(t) {
+  const sp = SPECIES_DATA[state.species];
+  const stageLabel = STAGE_NAMES[state.lang][state.treeStage - 1];
+
+  return `
+    <div class="space-y-3.5">
+      <!-- Growing Eco-Tree Card -->
+      <div class="game-card p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#3E7A65]">${t.treeCardTitle}</div>
+            <h2 class="font-display font-bold text-[17px] text-[#143329] leading-tight">${sp.name[state.lang]}</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openSpeciesModal()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B3FA6] font-display font-bold text-xs flex items-center gap-1">
+              <i data-lucide="flower-2" class="w-3.5 h-3.5"></i>
+              <span>${t.btnSpecies}</span>
+            </button>
+            <button onclick="cycleTreeGrowth()" class="pill-btn px-2.5 py-1.5 rounded-xl bg-[#DDF3EA] border border-[#B8E2D0] text-[#1E6B52] font-display font-bold text-xs flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>${t.btnGrowth}</span>
+            </button>
+          </div>
+        </div>
+
+        ${renderTreeSVG(state.species, state.treeStage)}
+
+        <div class="mt-2.5 flex items-center justify-between text-xs">
+          <span class="font-display font-bold text-[#1E6B52] bg-[#DDF3EA] px-2.5 py-1 rounded-lg">${stageLabel}</span>
+          <span class="text-[#56756A] font-medium">${sp.tag[state.lang]}</span>
+        </div>
+
+        ${state.treeStage === 5 ? `
+          <div class="mt-2.5 p-2.5 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[#92400E] leading-snug">${t.fullBloomBanner}</span>
+            <button onclick="openSpeciesModal()" class="pill-btn shrink-0 px-3 py-1.5 rounded-xl bg-[#F59E0B] text-white font-display font-bold text-xs shadow-sm">
+              ${t.plantNextBtn}
+            </button>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-2 gap-2.5 mt-3 pt-2.5 border-t border-[#E6F1EC]">
+          <div class="bg-[#F4FAF7] rounded-xl p-2 flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-[#DDF3EA] text-[#1E6B52] flex items-center justify-center">
+              <i data-lucide="scroll-text" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="font-display font-bold text-sm text-[#143329]">${state.paperMeters.toFixed(1)} m</div>
+              <div class="text-[11px] text-[#56756A]">${t.savedPaper}</div>
+            </div>
+          </div>
+          <div class="bg-[#F2F9FE] rounded-xl p-2 flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center">
+              <i data-lucide="droplets" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="font-display font-bold text-sm text-[#143329]">${state.waterLiters.toFixed(1)} l</div>
+              <div class="text-[11px] text-[#56756A]">${t.savedWater}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean Paperless Streak Card -->
+      <div class="game-card p-3.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-center text-[#D97706]">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-display font-extrabold text-2xl text-[#143329]">${state.streak}</span>
+                <span class="font-semibold text-xs text-[#4A6B60]">${t.streakDays}</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#DDF3EA] text-[#1E6B52]">${t.multiplier}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#E3F3FE] text-[#1D5E8A]">${t.shield}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 mt-3 pt-2.5 border-t border-[#E6F1EC]">
+          ${t.daysShort.map((d, idx) => `
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${idx < 6 ? 'bg-[#DDF3EA] text-[#1E6B52] border border-[#A7DFC8]' : 'bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D]'}">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-[#56756A]">${d}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Universal Checkout Code Quick Card -->
+      <button onclick="openScanModal()" class="pill-btn w-full p-3.5 rounded-2xl bg-gradient-to-r from-[#E3F3FE] via-[#E8F6F1] to-[#FEF3C7] border border-[#CBE4F6] flex items-center justify-between text-left shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/90 text-[#1D5E8A] flex items-center justify-center shadow-sm">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-display font-bold text-[15px] text-[#143329]">${t.universalCodeBtn}</div>
+            <div class="text-xs text-[#4A6B60]">${t.universalCodeSub}</div>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-[#1D5E8A]"></i>
+      </button>
+
+      <!-- Recent Receipts -->
+      <div class="game-card p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="font-display font-bold text-sm text-[#143329]">${t.recentReceipts}</h3>
+          <button onclick="setTab('receipts')" class="text-xs font-bold text-[#1E6B52]">${t.seeAll}</button>
+        </div>
+        <div class="space-y-2">
+          ${state.receipts.slice(0, 3).map(r => `
+            <div onclick="openReceiptDetail('${r.id}')" class="cursor-pointer p-2.5 rounded-xl bg-[#F7FBF9] hover:bg-[#EDF7F3] border border-[#E2EFEA] flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white border border-[#DCEAE4] flex items-center justify-center font-display font-bold text-xs text-[#1E6B52]">
+                  ${r.store.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-semibold text-sm text-[#143329]">${r.store}</div>
+                  <div class="text-[11px] text-[#56756A] flex items-center gap-1.5">
+                    <span>${r.date}</span>
+                    ${r.warranty ? `<span class="px-1.5 py-0.2 rounded bg-[#EDE9FE] text-[#5B3FA6] font-semibold">${t.warrantyBadge}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="font-display font-bold text-sm text-[#143329]">${r.amount.toFixed(2)} zł</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderReceipts(t) {
+  const sections = [
+    { id: 'all', label: t.secAll },
+    { id: 'groceries', label: t.secGroceries },
+    { id: 'fashion', label: t.secFashion },
+    { id: 'cafe', label: t.secCafe },
+    { id: 'beauty', label: t.secBeauty },
+    { id: 'warranty', label: t.secWarranty }
+  ];
+
+  const filtered = state.receipts.filter(r => {
+    if (state.receiptSection === 'all') return true;
+    if (state.receiptSection === 'warranty') return r.warranty;
+    return r.category === state.receiptSection;
+  });
+
+  return `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-lg text-[#143329]">${t.receiptsTitle}</h2>
+        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#DDF3EA] text-[#1E6B52]">${filtered.length}</span>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto pb-1">
+        ${sections.map(s => `
+          <button onclick="setReceiptSection('${s.id}')" class="pill-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${state.receiptSection === s.id ? 'bg-[#1E6B52] text-white border-[#1E6B52]' : 'bg-white text-[#4A6B60] border-[#DCEAE4]'}">
+            ${s.label}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="space-y-2.5">
+        ${filtered.map(r => `
+          <div onclick="openReceiptDetail('${r.id}')" class="game-card cursor-pointer p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-[#E3F3FE] text-[#1D5E8A] flex items-center justify-center font-display font-bold text-sm">
+                ${r.store.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div class="font-display font-bold text-sm text-[#143329]">${r.store}</div>
+                <div class="text-xs text-[#56756A]">${r.date} • ${r.items.length} poz.</div>
+                ${r.warranty ? `<div class="mt-1 inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#EDE9FE] text-[#5B3FA6]">${t.warrantyBadge} (${r.warrantyUntil})</div>` : ''}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-display font-bold text-base text-[#143329]">${r.amount.toFixed(2)} zł</div>
+              <span class="text-[11px] font-semibold text-[#1E6B52]">e-paragon</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderExpenses(t) {
+  const total = state.receipts.reduce((s, r) => s + r.amount, 0);
+  const groups = {};
+  state.receipts.forEach(r => {
+    const key = state.expenseMode === 'category' ? r.category : r.store;
+    groups[key] = (groups[key] || 0) + r.amount;
+  });
+
+  const catLabels = {
+    groceries: t.secGroceries,
+    fashion: t.secFashion,
+    cafe: t.secCafe,
+    beauty: t.secBeauty
+  };
+
+  const palette = ['#3D9970', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899'];
+  const entries = Object.entries(groups).sort((a, b) => b[1] - a[1]);
+
+  const periods = {
+    thisMonth: { label: t.thisMonth, value: total },
+    lastMonth: { label: t.lastMonth, value: 465.00 },
+    avgQuarter: { label: t.avgQuarter, value: 432.50 }
+  };
+  const leftVal = periods[state.compareLeft].value;
+  const rightVal = periods[state.compareRight].value;
+  const diffPct = (((leftVal - rightVal) / rightVal) * 100).toFixed(1);
+
+  return `
+    <div class="space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-lg text-[#143329]">${t.expensesTitle}</h2>
+        <div class="flex bg-white p-1 rounded-xl border border-[#DCEAE4]">
+          <button onclick="setExpenseMode('category')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${state.expenseMode === 'category' ? 'bg-[#DDF3EA] text-[#1E6B52]' : 'text-[#56756A]'}">${t.modeCat}</button>
+          <button onclick="setExpenseMode('store')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${state.expenseMode === 'store' ? 'bg-[#DDF3EA] text-[#1E6B52]' : 'text-[#56756A]'}">${t.modeStore}</button>
+        </div>
+      </div>
+
+      <div class="game-card p-4">
+        <div class="text-xs font-semibold text-[#56756A]">${t.thisMonth}</div>
+        <div class="font-display font-extrabold text-2xl text-[#143329] mt-0.5">${total.toFixed(2)} zł</div>
+
+        <div class="space-y-2.5 mt-3.5">
+          ${entries.map(([k, val], i) => {
+            const pct = Math.round((val / total) * 100);
+            const name = state.expenseMode === 'category' ? (catLabels[k] || k) : k;
+            return `
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-[#143329]">${name}</span>
+                  <span class="text-[#4A6B60]">${val.toFixed(2)} zł (${pct}%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-[#EDF5F1] overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${pct}%; background:${palette[i % palette.length]}"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- 1:1 Comparator -->
+      <div class="game-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-sm text-[#143329]">${t.compareTitle}</h3>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-lg ${Number(diffPct) <= 0 ? 'bg-[#DDF3EA] text-[#1E6B52]' : 'bg-[#FEF3C7] text-[#9A5B13]'}">
+            ${Number(diffPct) > 0 ? '+' : ''}${diffPct}%
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-[#F4FAF7] border border-[#DCEAE4]">
+            <select onchange="setCompare('left', this.value)" class="w-full bg-transparent text-xs font-bold text-[#1E6B52] outline-none mb-1">
+              ${Object.entries(periods).map(([pk, pv]) => `<option value="${pk}" ${state.compareLeft === pk ? 'selected' : ''}>${pv.label}</option>`).join('')}
+            </select>
+            <div class="font-display font-extrabold text-lg text-[#143329]">${leftVal.toFixed(2)} zł</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#F4F8FE] border border-[#D6E6F7]">
+            <select onchange="setCompare('right', this.value)" class="w-full bg-transparent text-xs font-bold text-[#1D5E8A] outline-none mb-1">
+              ${Object.entries(periods).map(([pk, pv]) => `<option value="${pk}" ${state.compareRight === pk ? 'selected' : ''}>${pv.label}</option>`).join('')}
+            </select>
+            <div class="font-display font-extrabold text-lg text-[#143329]">${rightVal.toFixed(2)} zł</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderWallet(t) {
+  return `
+    <div class="space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-lg text-[#143329]">${t.walletTitle}</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-2xl border border-[#DCEAE4]">
+        <button onclick="setWalletSub('cards')" class="py-2 rounded-xl text-xs font-bold ${walletSubTab === 'cards' ? 'bg-[#1E6B52] text-white' : 'text-[#56756A]'}">${t.subCards}</button>
+        <button onclick="setWalletSub('missions')" class="py-2 rounded-xl text-xs font-bold ${walletSubTab === 'missions' ? 'bg-[#1E6B52] text-white' : 'text-[#56756A]'}">${t.subMissions}</button>
+      </div>
+
+      ${walletSubTab === 'cards' ? `
+        <div class="space-y-2.5">
+          ${state.cards.map(c => `
+            <div class="p-4 rounded-2xl bg-gradient-to-r ${c.color} border border-white shadow-sm flex items-center justify-between">
+              <div>
+                <div class="font-display font-bold text-base" style="color:${c.text}">${c.name}</div>
+                <div class="text-xs font-semibold opacity-80 mt-0.5" style="color:${c.text}">${c.number}</div>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl bg-white/85 text-xs font-mono font-bold text-[#143329]">
+                |||| ||| ||
+              </div>
+            </div>
+          `).join('')}
+          <button onclick="addDemoCard()" class="pill-btn w-full py-3 rounded-2xl border-2 border-dashed border-[#B8E2D0] text-[#1E6B52] font-display font-bold text-sm bg-white/60">
+            ${t.addCard}
+          </button>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          ${state.missions.map(m => {
+            const done = m.progress >= m.total;
+            return `
+              <div class="game-card p-3.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-display font-bold text-sm text-[#143329]">${m.title[state.lang]}</div>
+                  <div class="text-xs text-[#56756A]">${m.desc[state.lang]}</div>
+                  <div class="text-[11px] font-bold text-[#1E6B52] mt-1">${m.progress}/${m.total} • +${m.reward} pkt</div>
+                </div>
+                <button onclick="claimMission('${m.id}')" ${!done || m.claimed ? 'disabled' : ''} class="pill-btn px-3 py-1.5 rounded-xl font-display font-bold text-xs ${m.claimed ? 'bg-[#E6F1EC] text-[#638277]' : done ? 'bg-[#F59E0B] text-white' : 'bg-[#F1F7F4] text-[#8AA39A]'}">
+                  ${m.claimed ? t.claimedBtn : t.claimBtn}
+                </button>
+              </div>
+            `;
+          }).join('')}
+
+          <div class="pt-1 space-y-2.5">
+            ${state.rewards.map(rw => `
+              <div class="game-card p-3.5 flex items-center justify-between gap-2 bg-[#FFFDF7]">
+                <div>
+                  <div class="text-[11px] font-bold uppercase text-[#B45309]">${rw.brand}</div>
+                  <div class="font-display font-bold text-sm text-[#143329]">${rw.title[state.lang]}</div>
+                  <div class="text-xs font-semibold text-[#92400E]">${rw.cost} pkt</div>
+                </div>
+                <button onclick="redeemReward('${rw.id}')" ${rw.redeemed || state.points < rw.cost ? 'disabled' : ''} class="pill-btn px-3 py-1.5 rounded-xl font-display font-bold text-xs ${rw.redeemed ? 'bg-[#DDF3EA] text-[#1E6B52]' : state.points >= rw.cost ? 'bg-[#1E6B52] text-white' : 'bg-[#F1F7F4] text-[#8AA39A]'}">
+                  ${rw.redeemed ? t.redeemedBtn : t.redeemBtn}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// ===================== MODALS & FLOWS =====================
+function openScanModal() {
+  const t = T[state.lang];
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="w-full bg-white rounded-3xl p-5 border border-[#DCEAE4] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-lg text-[#143329]">${t.scanModalTitle}</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#F1F7F4] flex items-center justify-center text-[#4A6B60]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <p class="text-xs text-[#4A6B60] leading-relaxed">${t.scanModalSub}</p>
+
+        <div class="p-5 rounded-2xl bg-[#F4FAF7] border border-[#B8E2D0] flex flex-col items-center">
+          <div class="p-3.5 bg-white rounded-2xl shadow-sm border border-[#DCEAE4]">
+            <svg width="144" height="144" viewBox="0 0 120 120">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <rect x="10" y="10" width="30" height="30" fill="none" stroke="#143329" stroke-width="6"/>
+              <rect x="18" y="18" width="14" height="14" fill="#1E6B52"/>
+              <rect x="80" y="10" width="30" height="30" fill="none" stroke="#143329" stroke-width="6"/>
+              <rect x="88" y="18" width="14" height="14" fill="#1E6B52"/>
+              <rect x="10" y="80" width="30" height="30" fill="none" stroke="#143329" stroke-width="6"/>
+              <rect x="18" y="88" width="14" height="14" fill="#1E6B52"/>
+              <rect x="50" y="14" width="8" height="8" fill="#143329"/>
+              <rect x="62" y="26" width="8" height="16" fill="#1E6B52"/>
+              <rect x="48" y="48" width="24" height="24" rx="4" fill="#F59E0B"/>
+              <rect x="16" y="54" width="18" height="8" fill="#143329"/>
+              <rect x="84" y="54" width="22" height="8" fill="#143329"/>
+              <rect x="52" y="84" width="12" height="22" fill="#143329"/>
+              <rect x="74" y="86" width="28" height="10" fill="#1E6B52"/>
+            </svg>
+          </div>
+          <div class="font-mono font-bold text-sm text-[#143329] mt-3 tracking-wider">EKO-PAR-9921-UNI</div>
+          <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DDF3EA] text-[#1E6B52] text-[11px] font-bold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>${t.universalBadge}</span>
+          </div>
+        </div>
+
+        <button onclick="simulateCheckoutScan()" class="pill-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#1E6B52] to-[#2B8A6B] text-white font-display font-bold text-sm shadow-md">
+          ${t.simulateBtn}
+        </button>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+function simulateCheckoutScan() {
+  const preset = STORE_PRESETS[state.scanCycleIndex % STORE_PRESETS.length];
+  state.scanCycleIndex += 1;
+
+  const newRec = {
+    id: 'R-' + Math.floor(200 + Math.random() * 700),
+    store: preset.store,
+    category: preset.category,
+    date: '2026-12-15',
+    amount: preset.amount,
+    warranty: preset.warranty,
+    warrantyUntil: preset.warrantyUntil || null,
+    items: preset.items
+  };
+
+  state.receipts.unshift(newRec);
+  state.points += preset.points;
+  state.streak += 1;
+  state.paperMeters += preset.paperSaved;
+  state.waterLiters += preset.waterSaved;
+  if (state.treeStage < 5) state.treeStage += 1;
+
+  if (preset.category === 'cafe' && state.missions[0].progress < 5) {
+    state.missions[0].progress += 1;
+  }
+
+  render();
+  openBonusScratchModal(preset);
+}
+
+function openBonusScratchModal(preset) {
+  const t = T[state.lang];
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop center-modal">
+      <div class="w-full max-w-[360px] bg-white rounded-3xl p-5 border border-[#DCEAE4] shadow-2xl text-center space-y-4">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DDF3EA] text-[#1E6B52] font-display font-bold text-xs">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>${preset.store} • ${preset.amount.toFixed(2)} zł</span>
+        </div>
+
+        <h3 class="font-display font-bold text-xl text-[#143329]">${t.bonusTitle}</h3>
+
+        <div id="scratch-box" onclick="revealBonus()" class="frosted-scratch rounded-2xl p-6 transition-all">
+          <i data-lucide="gift" class="w-9 h-9 mx-auto text-[#92400E] mb-2"></i>
+          <div class="font-display font-bold text-sm text-[#78350F]">${t.scratchPrompt}</div>
+        </div>
+
+        <button onclick="closeModal()" class="pill-btn w-full py-3 rounded-2xl bg-[#1E6B52] text-white font-display font-bold text-sm">
+          ${t.collectClose}
+        </button>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+function revealBonus() {
+  const box = document.getElementById('scratch-box');
+  if (!box || box.dataset.revealed === '1') return;
+  box.dataset.revealed = '1';
+  state.points += 75;
+  render();
+  const t = T[state.lang];
+  box.className = 'rounded-2xl p-5 bg-[#DDF3EA] border-2 border-[#3D9970] text-center space-y-1.5';
+  box.innerHTML = `
+    <div class="font-display font-extrabold text-lg text-[#1E6B52]">+75 EkoPunktów ✨</div>
+    <div class="text-xs font-semibold text-[#143329]">${t.bonusRevealed}</div>
+  `;
+}
+
+function openSpeciesModal() {
+  const t = T[state.lang];
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="w-full max-h-[82vh] overflow-y-auto bg-white rounded-3xl p-5 border border-[#DCEAE4] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-lg text-[#143329]">${t.speciesModalTitle}</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#F1F7F4] flex items-center justify-center text-[#4A6B60]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-xs text-[#4A6B60]">${t.speciesModalSub}</p>
+
+        ${state.grownGarden.length > 0 ? `
+          <div class="p-3 rounded-2xl bg-[#F4FAF7] border border-[#DCEAE4]">
+            <div class="text-xs font-bold text-[#1E6B52] mb-1.5">${t.grownGardenTitle} (${state.grownGarden.length})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.grownGarden.map(gid => `
+                <span class="px-2.5 py-1 rounded-xl bg-white border border-[#B8E2D0] text-xs font-bold text-[#143329]">
+                  🌿 ${SPECIES_DATA[gid].name[state.lang]}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="space-y-2.5">
+          ${Object.values(SPECIES_DATA).map(sp => {
+            const isCurrent = state.species === sp.id;
+            return `
+              <div class="p-3 rounded-2xl border ${isCurrent ? 'bg-[#F3FAF7] border-[#1E6B52]' : 'bg-white border-[#DCEAE4]'} flex items-center justify-between gap-2.5">
+                <div>
+                  <div class="font-display font-bold text-sm text-[#143329]">${sp.name[state.lang]}</div>
+                  <div class="text-[11px] font-semibold text-[#5B3FA6]">${sp.tag[state.lang]} • ${sp.origin[state.lang]}</div>
+                </div>
+                ${isCurrent ? `
+                  <span class="px-3 py-1.5 rounded-xl bg-[#DDF3EA] text-[#1E6B52] font-display font-bold text-xs">${t.activeBadge}</span>
+                ` : `
+                  <button onclick="plantSpecies('${sp.id}')" class="pill-btn px-3 py-1.5 rounded-xl bg-[#1E6B52] text-white font-display font-bold text-xs">
+                    ${t.selectSpeciesBtn}
+                  </button>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+function plantSpecies(newId) {
+  if (state.treeStage === 5 && !state.grownGarden.includes(state.species)) {
+    state.grownGarden.push(state.species);
+  }
+  state.species = newId;
+  state.treeStage = 1;
+  closeModal();
+  render();
+  showToast(T[state.lang].toastPlanted);
+}
+
+function openReceiptDetail(id) {
+  const r = state.receipts.find(x => x.id === id);
+  if (!r) return;
+  const t = T[state.lang];
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop center-modal" onclick="if(event.target===this) closeModal()">
+      <div class="w-full max-w-[360px] bg-white rounded-3xl p-5 border border-[#DCEAE4] shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-display font-bold text-lg text-[#143329]">${r.store}</div>
+            <div class="text-xs text-[#56756A]">${r.date} • ID: ${r.id}</div>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#F1F7F4] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        ${r.warranty ? `<div class="p-2.5 rounded-xl bg-[#EDE9FE] text-[#5B3FA6] text-xs font-bold">${t.warrantyBadge} (${r.warrantyUntil})</div>` : ''}
+        <div class="divide-y divide-[#EDF5F1] border-y border-[#EDF5F1] py-2">
+          ${r.items.map(it => `
+            <div class="py-1.5 flex justify-between text-xs">
+              <span class="text-[#143329] font-medium">${it[state.lang]}</span>
+              <span class="font-bold text-[#143329]">${it.price.toFixed(2)} zł</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-between items-center font-display font-extrabold text-base text-[#143329]">
+          <span>Suma / Total</span>
+          <span>${r.amount.toFixed(2)} zł</span>
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+// ===================== TUTORIAL / ONBOARDING =====================
+function renderTutorialModal() {
+  if (!state.showTutorial) return;
+  const t = T[state.lang];
+  const step = t.tutorialSteps[state.tutorialStep];
+  const icons = ['sprout', 'qr-code', 'flower-2', 'pie-chart'];
+  const colors = ['bg-[#DDF3EA] text-[#1E6B52]', 'bg-[#FEF3C7] text-[#B45309]', 'bg-[#FCE7F3] text-[#9D174D]', 'bg-[#E3F3FE] text-[#1D5E8A]'];
+
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop center-modal">
+      <div class="w-full max-w-[365px] bg-white rounded-3xl p-5 border border-[#DCEAE4] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#F1F7F4] text-[#1E6B52]">${step.badge}</span>
+          <div class="flex items-center gap-1.5">
+            <button onclick="toggleLangInTutorial()" class="px-2 py-1 rounded-lg bg-[#E3F3FE] text-[#1D5E8A] font-display font-bold text-xs">${state.lang === 'pl' ? 'EN' : 'PL'}</button>
+            <button onclick="closeTutorial()" class="text-xs font-bold text-[#638277] px-2 py-1">${t.tutSkip}</button>
+          </div>
+        </div>
+
+        <div class="w-16 h-16 mx-auto rounded-3xl ${colors[state.tutorialStep]} flex items-center justify-center shadow-sm">
+          <i data-lucide="${icons[state.tutorialStep]}" class="w-8 h-8"></i>
+        </div>
+
+        <div class="text-center space-y-1.5">
+          <h3 class="font-display font-bold text-xl text-[#143329]">${step.title}</h3>
+          <p class="text-xs text-[#4A6B60] leading-relaxed">${step.desc}</p>
+        </div>
+
+        <div class="flex justify-center gap-1.5">
+          ${[0,1,2,3].map(i => `<div class="h-1.5 rounded-full transition-all ${i === state.tutorialStep ? 'w-6 bg-[#1E6B52]' : 'w-2 bg-[#D4E6DE]'}"></div>`).join('')}
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          ${state.tutorialStep > 0 ? `
+            <button onclick="prevTutStep()" class="pill-btn flex-1 py-2.5 rounded-xl bg-[#F1F7F4] text-[#143329] font-display font-bold text-xs">${t.tutBack}</button>
+          ` : ''}
+          <button onclick="nextTutStep()" class="pill-btn flex-1 py-2.5 rounded-xl bg-[#1E6B52] text-white font-display font-bold text-xs">
+            ${state.tutorialStep === 3 ? t.tutStart : t.tutNext}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+function nextTutStep() {
+  if (state.tutorialStep < 3) {
+    state.tutorialStep += 1;
+    renderTutorialModal();
+  } else {
+    closeTutorial();
+  }
+}
+function prevTutStep() {
+  if (state.tutorialStep > 0) {
+    state.tutorialStep -= 1;
+    renderTutorialModal();
+  }
+}
+function closeTutorial() {
+  state.showTutorial = false;
+  closeModal();
+}
+function openTutorial() {
+  state.tutorialStep = 0;
+  state.showTutorial = true;
+  renderTutorialModal();
+}
+function toggleLangInTutorial() {
+  state.lang = state.lang === 'pl' ? 'en' : 'pl';
+  render();
+  renderTutorialModal();
+}
+
+// ===================== CONTROLS & ACTIONS =====================
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+function setTab(tab) {
+  state.activeTab = tab;
+  render();
+}
+function toggleLang() {
+  state.lang = state.lang === 'pl' ? 'en' : 'pl';
+  render();
+}
+function cycleTreeGrowth() {
+  state.treeStage = state.treeStage >= 5 ? 1 : state.treeStage + 1;
+  render();
+}
+function setReceiptSection(sec) {
+  state.receiptSection = sec;
+  render();
+}
+function setExpenseMode(mode) {
+  state.expenseMode = mode;
+  render();
+}
+function setCompare(side, val) {
+  if (side === 'left') state.compareLeft = val;
+  else state.compareRight = val;
+  render();
+}
+function setWalletSub(sub) {
+  walletSubTab = sub;
+  render();
+}
+function addDemoCard() {
+  state.cards.push({
+    id: 'c' + Date.now(),
+    name: 'Empik / Mój Empik',
+    number: '5519 •••• 7410',
+    color: 'from-[#FEF3C7] to-[#FCE7F3]',
+    text: '#92400E',
+    barcode: '590333444555'
+  });
+  render();
+}
+function claimMission(id) {
+  const m = state.missions.find(x => x.id === id);
+  if (m && !m.claimed && m.progress >= m.total) {
+    m.claimed = true;
+    state.points += m.reward;
+    render();
+  }
+}
+function redeemReward(id) {
+  const rw = state.rewards.find(x => x.id === id);
+  if (rw && !rw.redeemed && state.points >= rw.cost) {
+    rw.redeemed = true;
+    state.points -= rw.cost;
+    render();
+  }
+}
+function resetDemo() {
+  const currentLang = state.lang;
+  state = JSON.parse(JSON.stringify(INITIAL_STATE));
+  state.lang = currentLang;
+  state.showTutorial = false;
+  closeModal();
+  render();
+  showToast(T[state.lang].toastReset);
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'absolute top-16 left-4 right-4 z-50 bg-[#143329] text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-lg text-center';
+  el.textContent = msg;
+  document.getElementById('app').appendChild(el);
+  setTimeout(() => el.remove(), 2400);
+}
+
+// Init
+render();
+renderTutorialModal();
+</script>
+</body>
+</html>
